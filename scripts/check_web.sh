@@ -19,6 +19,8 @@ import { buildValidationPlan } from "./app/utils/validation-plan.ts"
 import {
   canConfirmValidationRound,
   emptyValidationRound,
+  isCompletePairedPrototype,
+  isPairedPrototype,
   missingValidationRoundFields,
   normalizeValidationRounds,
   validationRoundErrors,
@@ -222,24 +224,60 @@ const prototypeRound = {
   ...completeRound,
   id: "round-prototype-20261128",
   prototype: {
+    version: 2,
+    groupId: "G01",
     participantCode: "P01",
     order: "multi_first",
-    itemsLoaded: "厚衣物放开放空间，充电线放小隔层。",
-    retrieval: "开放空间首次取物成功，多隔层版开合两次。",
-    friction: "厚衣物卡住拉链。",
+    conditions: {
+      multi_compartment: {
+        itemsLoaded: "充电线放小隔层，厚衣物放主仓。",
+        retrieval: "先取充电线成功，再取厚衣物需打开两个隔层。",
+        friction: "厚衣物边缘卡住隔层拉链。",
+      },
+      open_space: {
+        itemsLoaded: "同一批物品直接放入开放空间，厚衣物平铺。",
+        retrieval: "首次取充电线需翻动厚衣物，取厚衣物成功。",
+        friction: "小物件容易滑到包底，翻找步数增加。",
+      },
+    },
   },
 }
 if (!canConfirmValidationRound(prototypeRound)) {
   throw new Error("完整原型观察轮次不得被拒绝确认")
 }
-if (canConfirmValidationRound({ ...prototypeRound, prototype: { ...prototypeRound.prototype, friction: "" } })) {
-  throw new Error("缺少原型麻烦点的已确认轮次不得通过")
+if (!isCompletePairedPrototype(prototypeRound.prototype)) {
+  throw new Error("完整双条件原型未被识别为配对证据")
+}
+const incompletePrototype = structuredClone(prototypeRound)
+incompletePrototype.prototype.conditions.open_space.friction = ""
+if (canConfirmValidationRound(incompletePrototype)) {
+  throw new Error("缺少开放空间版麻烦点的已确认轮次不得通过")
 }
 if (validationRoundErrors({ ...prototypeRound, prototype: { ...prototypeRound.prototype, participantCode: "P01 test@example.com" } }).length === 0) {
   throw new Error("原型参与者编号未拦截邮箱")
 }
-if (normalizeValidationRounds([prototypeRound])[0]?.prototype?.order !== "multi_first") {
-  throw new Error("原型观察顺序未保留")
+const nestedPiiPrototype = structuredClone(prototypeRound)
+nestedPiiPrototype.prototype.conditions.multi_compartment.friction = "联系 test@example.com"
+if (validationRoundErrors(nestedPiiPrototype).length === 0) {
+  throw new Error("原型条件字段未拦截邮箱")
+}
+const normalizedPrototype = normalizeValidationRounds([prototypeRound])[0]?.prototype
+if (!isPairedPrototype(normalizedPrototype) || normalizedPrototype.groupId !== "G01" || normalizedPrototype.conditions.open_space.retrieval !== "首次取充电线需翻动厚衣物，取厚衣物成功。") {
+  throw new Error("双条件原型结构未完整保留")
+}
+const legacyPrototypeRound = {
+  ...completeRound,
+  prototype: {
+    participantCode: "P01",
+    order: "multi_first",
+    itemsLoaded: "两种原型混合记录",
+    retrieval: "两种原型混合记录",
+    friction: "两种原型混合记录",
+  },
+}
+const normalizedLegacy = normalizeValidationRounds([legacyPrototypeRound])[0]?.prototype
+if (!normalizedLegacy || isPairedPrototype(normalizedLegacy) || isCompletePairedPrototype(normalizedLegacy)) {
+  throw new Error("旧版混合原型不得被冒充为双条件证据")
 }
 if (validationRoundErrors({ ...completeRound, observation: "联系 test@example.com" }).length === 0) {
   throw new Error("验证轮次未拦截邮箱")
@@ -526,6 +564,7 @@ pages = {s: fetch(f"/workbench?scenario={s}") for s in ("real", "conflict", "lim
 pages["landing"] = fetch("/")
 pages["history"] = fetch("/history")
 pages["review"] = fetch("/review")
+pages["ui"] = fetch("/ui")
 results: list[tuple[bool, str]] = []
 
 
@@ -608,7 +647,7 @@ r = pages["landing"]
 check("你的出海卖点" in r, "landing: hero 主标题存在")
 check("海外用户需求吗" in r, "landing: hero 强调句存在")
 check("开始验证" in r and 'href="/workbench"' in r, "landing: 开始验证按钮存在")
-check("卖点验证工作台" in r and "历史验证项目" in r, "landing: 导航齐备")
+check("卖点验证工作台" in r and "历史验证项目" in r and "UI 组件库" in r, "landing: 导航齐备")
 check("演示模式 · Mock 数据" in r, "landing: 演示模式徽标存在")
 check("当前为演示模式" in r, "landing: 演示模式提示存在")
 check(r.count("模拟示例") >= 3, "landing: 模拟示例标识 ≥3")
@@ -637,8 +676,13 @@ check("record_sha256" in r and "旧版本人工决定不会套用" in r, "review
 check("当前为 fixtures 演示模式" in r and "不用演示评论伪造复核数据" in r, "review: fixtures 模式不伪造复核数据")
 check("review-card" not in r, "review: fixtures 模式不渲染伪造复核卡")
 
+r = pages["ui"]
+check("UI 组件库" in r and "颜色 tokens" in r and "字阶与字重" in r, "ui: 设计 tokens 陈列页存在")
+check("Interaction states" in r and "禁用按钮" in r and "保存复核" in r, "ui: 按钮状态示例存在")
+check("不能擅自加" in r and "不新增证据层级" in r and "不隐藏原文" in r, "ui: 新增内容边界可见")
+
 for scenario, r in pages.items():
-    if scenario in ("landing", "history", "review"):
+    if scenario in ("landing", "history", "review", "ui"):
         continue
     if scenario == "real":
         check("演示数据：模拟回填，非真实德国消费者反馈" not in r,

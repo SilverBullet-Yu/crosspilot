@@ -24,6 +24,9 @@ from crosspilot_api.services.case_readiness import ReadinessLevel, assess_case_r
 from crosspilot_api.services.claims import select_claim_ids
 from crosspilot_api.services.l1_import import L1SnapshotData, write_snapshot
 from crosspilot_api.services.validation_round import (
+    PrototypeConditionRecord,
+    PrototypeConditionsRecord,
+    PrototypeObservationRecord,
     ValidationRoundRecord,
     ValidationRoundsArchiveData,
     write_validation_round,
@@ -80,6 +83,40 @@ def _round(confirmation: str = "confirmed") -> ValidationRoundRecord:
         confirmation=confirmation,
         market="de",
         l1SnapshotSha256="d" * 64,
+    )
+
+
+def _conflicting_cards() -> list[EvidenceCard]:
+    return [
+        replace(
+            _card(index),
+            stance=Stance.SUPPORT if index < 15 else Stance.OPPOSE,
+            stance_votes=StanceVotes(
+                rule=Stance.SUPPORT if index < 15 else Stance.OPPOSE
+            ),
+        )
+        for index in range(30)
+    ]
+
+
+def _paired_prototype() -> PrototypeObservationRecord:
+    return PrototypeObservationRecord(
+        version=2,
+        groupId="G01",
+        participantCode="P01",
+        order="multi_first",
+        conditions=PrototypeConditionsRecord(
+            multi_compartment=PrototypeConditionRecord(
+                itemsLoaded="充电线放小隔层，厚衣物放主仓。",
+                retrieval="先取充电线成功，再取厚衣物需打开两个隔层。",
+                friction="厚衣物边缘卡住隔层拉链。",
+            ),
+            open_space=PrototypeConditionRecord(
+                itemsLoaded="同一批物品直接放入开放空间，厚衣物平铺。",
+                retrieval="首次取充电线需翻动厚衣物，取厚衣物成功。",
+                friction="小物件容易滑到包底，翻找步数增加。",
+            ),
+        ),
     )
 
 
@@ -211,6 +248,49 @@ def test_confirmed_operator_round_completes_trial() -> None:
     assert result.market_effect_claim_allowed is False
 
 
+def test_conflicting_claim_requires_paired_prototype_for_trial_complete() -> None:
+    generic_round = replace(_round(), status="conflicting")
+    result = _assess(_conflicting_cards(), [generic_round])
+    assert result.level is ReadinessLevel.DECISION_READY
+    check = next(item for item in result.checks if item.id == "paired_prototype")
+    assert check.status.value == "pending"
+    assert "capacity" in check.detail
+    assert any("同组双条件原型" in action for action in result.next_actions)
+
+
+def test_conflicting_claim_with_complete_paired_prototype_completes_trial() -> None:
+    paired_round = replace(
+        _round(),
+        status="conflicting",
+        prototype=_paired_prototype(),
+    )
+    result = _assess(_conflicting_cards(), [paired_round])
+    assert result.level is ReadinessLevel.TRIAL_COMPLETE
+    check = next(item for item in result.checks if item.id == "paired_prototype")
+    assert check.status.value == "pass"
+
+
+def test_conflicting_claim_with_legacy_blended_prototype_is_not_complete() -> None:
+    legacy = PrototypeObservationRecord(
+        version=1,
+        groupId="",
+        participantCode="P01",
+        order="multi_first",
+        legacy=PrototypeConditionRecord(
+            itemsLoaded="两种原型混合记录",
+            retrieval="两种原型混合记录",
+            friction="两种原型混合记录",
+        ),
+    )
+    result = _assess(
+        _conflicting_cards(),
+        [replace(_round(), status="conflicting", prototype=legacy)],
+    )
+    assert result.level is ReadinessLevel.DECISION_READY
+    check = next(item for item in result.checks if item.id == "paired_prototype")
+    assert check.status.value == "pending"
+
+
 def test_round_bound_to_different_snapshot_does_not_complete_trial() -> None:
     result = _assess(
         [_card(index) for index in range(30)],
@@ -306,6 +386,7 @@ def test_readiness_api_returns_checks_and_claims(monkeypatch: pytest.MonkeyPatch
         "authorized_l1",
         "human_review",
         "sample_gate",
+        "paired_prototype",
         "operator_trial",
     }
     assert body["claims"][0]["confirmed_rounds"] == 1

@@ -110,9 +110,9 @@ onBeforeUnmount(() => {
       <div class="hypo__heading">
         <h3 class="hypo__title">{{ props.group.hypothesis.title }}</h3>
       </div>
-      <span class="status-pill" :class="STATUS_META[props.group.status].cls">
+      <CpStatusPill :tone="STATUS_META[props.group.status].tone">
         {{ STATUS_META[props.group.status].label }}
-      </span>
+      </CpStatusPill>
     </header>
 
     <p class="hypo__summary">{{ summary }}</p>
@@ -306,13 +306,14 @@ onBeforeUnmount(() => {
       </button>
     </div>
 
-    <div v-if="props.group.evidenceInsufficient" class="empty-state">
-      <p class="empty-state__title">
-        {{ lacksL1 ? "缺少有效数据（L1 零样本）" : "证据不足（未过判定门禁）" }}
-      </p>
-      <p class="empty-state__body">{{ props.group.statusNote }}</p>
+    <CpEmptyState
+      v-if="props.group.evidenceInsufficient"
+      tone="warning"
+      :title="lacksL1 ? '缺少有效数据（L1 零样本）' : '证据不足（未过判定门禁）'"
+      :description="props.group.statusNote"
+    >
       <p class="empty-state__probe">应核实的方向：{{ props.group.hypothesis.probe }}</p>
       <p class="empty-state__next">→ 对应的待验证问题见右侧验证建议；有一条支持也不等于假设成立。</p>
-    </div>
+    </CpEmptyState>
   </section>
 </template>

@@ -9,6 +9,7 @@ import {
 import {
   DECISION_OPTIONS,
   VALIDATION_ROUNDS_KEY,
+  isPairedPrototype,
   normalizeValidationRounds,
 } from "../utils/validation-round"
 import type { ValidationRound } from "../utils/validation-round"
@@ -185,6 +186,23 @@ function decisionLabel(round: ValidationRound): string {
   return DECISION_OPTIONS.find((option) => option.value === round.decision)?.label ?? "待决定"
 }
 
+function prototypeSummary(round: ValidationRound): string {
+  if (!round.prototype) return round.observation
+  if (isPairedPrototype(round.prototype)) {
+    const prototype = round.prototype
+    return [
+      round.observation,
+      `测试组=${prototype.groupId}；参与者=${prototype.participantCode}；顺序=${prototype.order || "待记录"}`,
+      `多隔层版装什么=${prototype.conditions.multi_compartment.itemsLoaded}；怎么取=${prototype.conditions.multi_compartment.retrieval}；哪里麻烦=${prototype.conditions.multi_compartment.friction}`,
+      `开放空间版装什么=${prototype.conditions.open_space.itemsLoaded}；怎么取=${prototype.conditions.open_space.retrieval}；哪里麻烦=${prototype.conditions.open_space.friction}`,
+    ].filter(Boolean).join("\n")
+  }
+  return [
+    round.observation,
+    `旧版混合记录（不构成双条件证据）：参与者=${round.prototype.participantCode}；装什么=${round.prototype.legacy.itemsLoaded}；怎么取=${round.prototype.legacy.retrieval}；哪里麻烦=${round.prototype.legacy.friction}`,
+  ].filter(Boolean).join("\n")
+}
+
 function useRound(round: ValidationRound) {
   record.value = {
     trialDate: round.createdAt.slice(0, 10),
@@ -194,7 +212,7 @@ function useRound(round: ValidationRound) {
       ? round.evidenceRefs
       : `claim_id=${round.claimId}; ${round.evidenceRefs}`,
     decision: `${decisionLabel(round)}：${round.rationale || "待补充理由"}`,
-    prototypeObservation: round.observation || "待补充观察",
+    prototypeObservation: prototypeSummary(round) || "待补充观察",
     nextAction: `${round.nextAction || "待补充下一步"}${round.owner ? `（${round.owner}）` : ""}`,
     confirmation: "pending",
     sourceScenario: round.scenario,
@@ -244,7 +262,7 @@ function clearRecord() {
         <p class="history__body">
           演示构建不做服务端持久化。下方保留本机验证轮次与运营试用总结，不虚构服务端历史项目。
         </p>
-        <NuxtLink to="/workbench" class="btn btn--primary">去发起一次验证 →</NuxtLink>
+        <CpButton to="/workbench">去发起一次验证 →</CpButton>
       </section>
 
       <section class="trial trial--readiness" aria-labelledby="readiness-title">
@@ -253,13 +271,9 @@ function clearRecord() {
             <p class="trial__eyebrow">真实案例 · 服务端门禁</p>
             <h2 id="readiness-title">完成状态审计</h2>
           </div>
-          <span
-            v-if="readiness"
-            class="trial__badge"
-            :class="readiness.level === 'trial_complete' ? 'status--ok' : 'status--warn'"
-          >
+          <CpStatusPill v-if="readiness" :tone="readiness.level === 'trial_complete' ? 'ok' : 'warn'">
             {{ READINESS_LABELS[readiness.level] }}
-          </span>
+          </CpStatusPill>
         </header>
         <p class="trial__hint">
           只审计授权德国 L1、逐条出处、人工复核、样本门禁与 real 场景运营轮次；轮次须引用同卖点真实 review_id + source_url，并绑定当前 L1 snapshot_sha256。审计结果同时绑定 L1 snapshot_sha256 与轮次归档 rounds_archive_sha256，演示评论和演示轮次不计入真实案例完成。
@@ -307,9 +321,9 @@ function clearRecord() {
           <p class="readiness__boundary">即使达到 trial_complete，也不得把当前样本外推为总体消费者偏好或市场效果。</p>
         </template>
         <div v-if="apiConfigured" class="trial__actions">
-          <button type="button" class="btn btn--ghost btn--sm" :disabled="readinessLoading" @click="loadReadiness">
+          <CpButton variant="ghost" size="sm" :disabled="readinessLoading" @click="loadReadiness">
             重新读取审计
-          </button>
+          </CpButton>
         </div>
       </section>
 
@@ -328,31 +342,50 @@ function clearRecord() {
           <article v-for="round in rounds" :key="round.id" class="trial__round">
             <header>
               <span class="num">{{ round.createdAt.replace("T", " ").slice(0, 16) }} · {{ round.scenario }}</span>
-              <span class="status-pill" :class="round.confirmation === 'confirmed' ? 'status--ok' : 'status--warn'">
+              <CpStatusPill :tone="round.confirmation === 'confirmed' ? 'ok' : 'warn'">
                 {{ round.confirmation === "confirmed" ? "运营已确认" : "待确认" }}
-              </span>
+              </CpStatusPill>
             </header>
             <h3>{{ round.hypothesisTitle }} <small>{{ round.claimId }}</small></h3>
             <p><strong>{{ decisionLabel(round) }}</strong> · {{ round.rationale || "待补充理由" }}</p>
             <p>{{ round.observation || "待补充观察" }}</p>
             <details v-if="round.prototype" class="trial__prototype">
-              <summary>原型测试结构化记录</summary>
-              <p>参与者：{{ round.prototype.participantCode }}；顺序：{{ round.prototype.order === "multi_first" ? "多隔层优先" : "开放空间优先" }}</p>
-              <p><strong>装什么：</strong>{{ round.prototype.itemsLoaded }}</p>
-              <p><strong>怎么取：</strong>{{ round.prototype.retrieval }}</p>
-              <p><strong>哪里麻烦：</strong>{{ round.prototype.friction }}</p>
+              <summary>{{ isPairedPrototype(round.prototype) ? "同组双条件原型测试记录" : "旧版原型混合记录（不构成双条件证据）" }}</summary>
+              <template v-if="isPairedPrototype(round.prototype)">
+                <p>测试组：{{ round.prototype.groupId }}；参与者：{{ round.prototype.participantCode }}；顺序：{{ round.prototype.order === "multi_first" ? "多隔层优先" : round.prototype.order === "open_first" ? "开放空间优先" : "待记录" }}</p>
+                <div class="wb__prototype-result">
+                  <section>
+                    <h5>多隔层版</h5>
+                    <p><strong>装什么：</strong>{{ round.prototype.conditions.multi_compartment.itemsLoaded }}</p>
+                    <p><strong>怎么取：</strong>{{ round.prototype.conditions.multi_compartment.retrieval }}</p>
+                    <p><strong>哪里麻烦：</strong>{{ round.prototype.conditions.multi_compartment.friction }}</p>
+                  </section>
+                  <section>
+                    <h5>开放空间版</h5>
+                    <p><strong>装什么：</strong>{{ round.prototype.conditions.open_space.itemsLoaded }}</p>
+                    <p><strong>怎么取：</strong>{{ round.prototype.conditions.open_space.retrieval }}</p>
+                    <p><strong>哪里麻烦：</strong>{{ round.prototype.conditions.open_space.friction }}</p>
+                  </section>
+                </div>
+              </template>
+              <div v-else>
+                <p>参与者：{{ round.prototype.participantCode }}；顺序：{{ round.prototype.order === "multi_first" ? "多隔层优先" : round.prototype.order === "open_first" ? "开放空间优先" : "待记录" }}</p>
+                <p><strong>装什么：</strong>{{ round.prototype.legacy.itemsLoaded }}</p>
+                <p><strong>怎么取：</strong>{{ round.prototype.legacy.retrieval }}</p>
+                <p><strong>哪里麻烦：</strong>{{ round.prototype.legacy.friction }}</p>
+              </div>
             </details>
             <p v-if="round.nextAction"><strong>下一步：</strong>{{ round.nextAction }}{{ round.owner ? `（${round.owner}）` : "" }}</p>
             <details>
               <summary>证据依据</summary>
               <p>{{ round.evidenceRefs }}</p>
             </details>
-            <button type="button" class="btn btn--ghost btn--sm" @click="useRound(round)">填入下方试用总结</button>
+            <CpButton variant="ghost" size="sm" @click="useRound(round)">填入下方试用总结</CpButton>
           </article>
         </div>
         <p v-else class="trial__empty">暂无验证轮次；请先在工作台记录一次假设验证。</p>
         <div class="trial__actions">
-          <button type="button" class="btn btn--ghost btn--sm" @click="exportRounds">导出全部轮次 JSON</button>
+          <CpButton variant="ghost" size="sm" @click="exportRounds">导出全部轮次 JSON</CpButton>
         </div>
         <p v-if="roundFeedback" class="trial__feedback" role="status">{{ roundFeedback }}</p>
       </section>
@@ -412,9 +445,9 @@ function clearRecord() {
           </label>
         </div>
         <div class="trial__actions">
-          <button type="button" class="btn btn--primary" @click="saveRecord">保存本地记录</button>
-          <button type="button" class="btn btn--ghost" @click="exportRecord">导出 JSON</button>
-          <button type="button" class="btn btn--ghost" @click="clearRecord">清空</button>
+          <CpButton @click="saveRecord">保存本地记录</CpButton>
+          <CpButton variant="ghost" @click="exportRecord">导出 JSON</CpButton>
+          <CpButton variant="ghost" @click="clearRecord">清空</CpButton>
         </div>
         <p v-if="feedback" class="trial__feedback" role="status">{{ feedback }}</p>
       </section>

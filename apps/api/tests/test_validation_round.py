@@ -42,13 +42,24 @@ def _round() -> dict[str, object]:
     }
 
 
-def _prototype() -> dict[str, str]:
+def _prototype() -> dict[str, object]:
     return {
+        "version": 2,
+        "groupId": "G01",
         "participantCode": "P01",
         "order": "multi_first",
-        "itemsLoaded": "厚衣物放开放空间，充电线放小隔层。",
-        "retrieval": "开放空间首次取物成功，多隔层版开合两次。",
-        "friction": "厚衣物卡住拉链，参与者要求先取出小物。",
+        "conditions": {
+            "multi_compartment": {
+                "itemsLoaded": "充电线放小隔层，厚衣物放主仓。",
+                "retrieval": "先取充电线成功，再取厚衣物需打开两个隔层。",
+                "friction": "厚衣物边缘卡住隔层拉链。",
+            },
+            "open_space": {
+                "itemsLoaded": "同一批物品直接放入开放空间，厚衣物平铺。",
+                "retrieval": "首次取充电线需翻动厚衣物，取厚衣物成功。",
+                "friction": "小物件容易滑到包底，翻找步数增加。",
+            },
+        },
     }
 
 
@@ -93,24 +104,50 @@ def test_prototype_observation_round_trip_and_summary(tmp_path: Path) -> None:
     payload["prototype"] = _prototype()
     record = parse_validation_rounds_document(_document(payload))[0]
     assert record.prototype is not None
+    assert record.prototype.version == 2
+    assert record.prototype.groupId == "G01"
     assert record.prototype.participantCode == "P01"
     assert record.prototype.order == "multi_first"
+    assert record.prototype.conditions is not None
+    assert (
+        record.prototype.conditions.open_space.itemsLoaded
+        == "同一批物品直接放入开放空间，厚衣物平铺。"
+    )
     assert "原型测试轮次=1" in summarize_validation_rounds([record])
+    assert "完整同组双条件=1" in summarize_validation_rounds([record])
     path = write_validation_round(record, tmp_path)
     archived = json.loads(path.read_text(encoding="utf-8"))
-    assert archived["record"]["prototype"]["itemsLoaded"] == record.prototype.itemsLoaded
+    assert (
+        archived["record"]["prototype"]["conditions"]["multi_compartment"]["itemsLoaded"]
+        == "充电线放小隔层，厚衣物放主仓。"
+    )
     assert archived["record_sha256"] == validation_round_digest(record)
+
+
+def test_paired_condition_change_updates_digest() -> None:
+    first = parse_validation_rounds_document(_document({**_round(), "prototype": _prototype()}))[0]
+    changed = _prototype()
+    conditions = changed["conditions"]
+    assert isinstance(conditions, dict)
+    open_space = conditions["open_space"]
+    assert isinstance(open_space, dict)
+    open_space["retrieval"] = "修改后的开放空间取物观察"
+    second = parse_validation_rounds_document(_document({**_round(), "prototype": changed}))[0]
+    assert validation_round_digest(first) != validation_round_digest(second)
 
 
 def test_pending_round_can_save_incomplete_prototype() -> None:
     payload = _round()
     payload["confirmation"] = "pending"
     payload["prototype"] = {
+        "version": 2,
+        "groupId": "G01",
         "participantCode": "P01",
         "order": "",
-        "itemsLoaded": "",
-        "retrieval": "",
-        "friction": "",
+        "conditions": {
+            "multi_compartment": {"itemsLoaded": "", "retrieval": "", "friction": ""},
+            "open_space": {"itemsLoaded": "", "retrieval": "", "friction": ""},
+        },
     }
     record = parse_validation_rounds_document(_document(payload))[0]
     assert record.prototype is not None
@@ -119,7 +156,13 @@ def test_pending_round_can_save_incomplete_prototype() -> None:
 
 def test_confirmed_round_requires_complete_prototype() -> None:
     payload = _round()
-    payload["prototype"] = {**_prototype(), "friction": ""}
+    prototype = _prototype()
+    conditions = prototype["conditions"]
+    assert isinstance(conditions, dict)
+    open_space = conditions["open_space"]
+    assert isinstance(open_space, dict)
+    open_space["friction"] = ""
+    payload["prototype"] = prototype
     with pytest.raises(ValidationRoundError, match="prototype 已确认但缺少"):
         parse_validation_rounds_document(_document(payload))
 
@@ -132,6 +175,89 @@ def test_prototype_rejects_invalid_order_and_contact_details() -> None:
     payload["prototype"] = {**_prototype(), "participantCode": "P01 test@example.com"}
     with pytest.raises(ValidationRoundError, match="prototype.participantCode 含联系方式"):
         parse_validation_rounds_document(_document(payload))
+    prototype = _prototype()
+    conditions = prototype["conditions"]
+    assert isinstance(conditions, dict)
+    multi = conditions["multi_compartment"]
+    assert isinstance(multi, dict)
+    multi["friction"] = "联系 test@example.com"
+    payload["prototype"] = prototype
+    with pytest.raises(
+        ValidationRoundError,
+        match="conditions.multi_compartment.friction 含联系方式",
+    ):
+        parse_validation_rounds_document(_document(payload))
+
+
+def test_prototype_rejects_missing_condition_and_unknown_condition() -> None:
+    payload = _round()
+    prototype = _prototype()
+    conditions = prototype["conditions"]
+    assert isinstance(conditions, dict)
+    del conditions["open_space"]
+    payload["prototype"] = prototype
+    with pytest.raises(ValidationRoundError, match="prototype 已确认但缺少"):
+        parse_validation_rounds_document(_document(payload))
+    prototype = _prototype()
+    conditions = prototype["conditions"]
+    assert isinstance(conditions, dict)
+    conditions["other"] = {"itemsLoaded": "x", "retrieval": "x", "friction": "x"}
+    payload["prototype"] = prototype
+    with pytest.raises(ValidationRoundError, match="未知条件"):
+        parse_validation_rounds_document(_document(payload))
+
+
+def test_legacy_blended_prototype_is_readable_but_not_paired() -> None:
+    payload = _round()
+    payload["prototype"] = {
+        "participantCode": "P01",
+        "order": "multi_first",
+        "itemsLoaded": "两种原型混合记录",
+        "retrieval": "两种原型混合记录",
+        "friction": "两种原型混合记录",
+    }
+    record = parse_validation_rounds_document(_document(payload))[0]
+    assert record.prototype is not None
+    assert record.prototype.version == 1
+    assert record.prototype.legacy is not None
+    assert "完整同组双条件=0" in summarize_validation_rounds([record])
+
+
+def test_legacy_archive_hash_remains_verifiable(tmp_path: Path) -> None:
+    legacy_record = {
+        **_round(),
+        "market": "",
+        "l1SnapshotSha256": None,
+        "prototype": {
+            "participantCode": "P01",
+            "order": "multi_first",
+            "itemsLoaded": "旧版装载记录",
+            "retrieval": "旧版取物记录",
+            "friction": "旧版麻烦点",
+        },
+    }
+    legacy_digest = hashlib.sha256(
+        json.dumps(
+            legacy_record,
+            ensure_ascii=False,
+            sort_keys=True,
+            separators=(",", ":"),
+        ).encode("utf-8")
+    ).hexdigest()
+    archive_payload = {
+        "schema_version": 1,
+        "source_api": "crosspilot_validation_rounds",
+        "record_sha256": legacy_digest,
+        "record": legacy_record,
+    }
+    (tmp_path / "legacy.json").write_text(
+        json.dumps(archive_payload, ensure_ascii=False),
+        encoding="utf-8",
+    )
+    loaded = load_validation_rounds_archive(tmp_path)
+    assert len(loaded) == 1
+    assert loaded[0].prototype is not None
+    assert loaded[0].prototype.version == 1
 
 
 def test_confirmed_round_requires_result_fields() -> None:

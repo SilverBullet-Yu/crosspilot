@@ -40,12 +40,26 @@ class ValidationRoundError(ValueError):
 
 
 @dataclass(frozen=True)
-class PrototypeObservationRecord:
-    participantCode: str
-    order: str
+class PrototypeConditionRecord:
     itemsLoaded: str
     retrieval: str
     friction: str
+
+
+@dataclass(frozen=True)
+class PrototypeConditionsRecord:
+    multi_compartment: PrototypeConditionRecord
+    open_space: PrototypeConditionRecord
+
+
+@dataclass(frozen=True)
+class PrototypeObservationRecord:
+    version: int
+    groupId: str
+    participantCode: str
+    order: str
+    conditions: PrototypeConditionsRecord | None = None
+    legacy: PrototypeConditionRecord | None = None
 
 
 @dataclass(frozen=True)
@@ -100,6 +114,34 @@ def _parse_created_at(value: str) -> datetime:
     return parsed
 
 
+def _parse_prototype_condition(
+    raw: object, prefix: str
+) -> PrototypeConditionRecord:
+    if raw is None:
+        raw = {}
+    if not isinstance(raw, dict):
+        raise ValidationRoundError(f"{prefix} 必须是对象")
+    return PrototypeConditionRecord(
+        itemsLoaded=_text(
+            raw.get("itemsLoaded"), f"{prefix}.itemsLoaded", required=False, max_length=2000
+        ),
+        retrieval=_text(
+            raw.get("retrieval"), f"{prefix}.retrieval", required=False, max_length=2000
+        ),
+        friction=_text(
+            raw.get("friction"), f"{prefix}.friction", required=False, max_length=2000
+        ),
+    )
+
+
+def _condition_values(condition: PrototypeConditionRecord) -> list[tuple[str, str]]:
+    return [
+        ("itemsLoaded", condition.itemsLoaded),
+        ("retrieval", condition.retrieval),
+        ("friction", condition.friction),
+    ]
+
+
 def _parse_prototype(
     raw: object, prefix: str, *, confirmed: bool
 ) -> PrototypeObservationRecord | None:
@@ -107,39 +149,111 @@ def _parse_prototype(
         return None
     if not isinstance(raw, dict):
         raise ValidationRoundError(f"{prefix}.prototype 必须是对象")
-    values = {
-        "participantCode": _text(
-            raw.get("participantCode"),
-            f"{prefix}.prototype.participantCode",
-            required=False,
-            max_length=100,
-        ),
-        "order": _text(
-            raw.get("order"), f"{prefix}.prototype.order", required=False, max_length=20
-        ),
-        "itemsLoaded": _text(
-            raw.get("itemsLoaded"),
-            f"{prefix}.prototype.itemsLoaded",
-            required=False,
-            max_length=2000,
-        ),
-        "retrieval": _text(
-            raw.get("retrieval"), f"{prefix}.prototype.retrieval", required=False, max_length=2000
-        ),
-        "friction": _text(
-            raw.get("friction"), f"{prefix}.prototype.friction", required=False, max_length=2000
-        ),
-    }
-    if values["order"] not in {"", "multi_first", "open_first"}:
+    version = raw.get("version", 1)
+    if version not in {1, 2}:
+        raise ValidationRoundError(f"{prefix}.prototype.version 非法")
+    participant_code = _text(
+        raw.get("participantCode"),
+        f"{prefix}.prototype.participantCode",
+        required=False,
+        max_length=100,
+    )
+    order = _text(raw.get("order"), f"{prefix}.prototype.order", required=False, max_length=20)
+    if order not in {"", "multi_first", "open_first"}:
         raise ValidationRoundError(f"{prefix}.prototype.order 非法")
-    if confirmed:
-        missing = [field for field, value in values.items() if not value]
-        if missing:
-            raise ValidationRoundError(f"{prefix}.prototype 已确认但缺少：{', '.join(missing)}")
-    for field, value in values.items():
+
+    if version == 2:
+        group_id = _text(
+            raw.get("groupId"), f"{prefix}.prototype.groupId", required=False, max_length=100
+        )
+        conditions_raw = raw.get("conditions", {})
+        if not isinstance(conditions_raw, dict):
+            raise ValidationRoundError(f"{prefix}.prototype.conditions 必须是对象")
+        unknown_conditions = set(conditions_raw) - {"multi_compartment", "open_space"}
+        if unknown_conditions:
+            raise ValidationRoundError(
+                f"{prefix}.prototype.conditions 含未知条件：{', '.join(sorted(unknown_conditions))}"
+            )
+        conditions = PrototypeConditionsRecord(
+            multi_compartment=_parse_prototype_condition(
+                conditions_raw.get("multi_compartment"),
+                f"{prefix}.prototype.conditions.multi_compartment",
+            ),
+            open_space=_parse_prototype_condition(
+                conditions_raw.get("open_space"),
+                f"{prefix}.prototype.conditions.open_space",
+            ),
+        )
+        record = PrototypeObservationRecord(
+            version=2,
+            groupId=group_id,
+            participantCode=participant_code,
+            order=order,
+            conditions=conditions,
+        )
+        scan_values = [("groupId", group_id), ("participantCode", participant_code)]
+        for condition_name, condition in (
+            ("multi_compartment", conditions.multi_compartment),
+            ("open_space", conditions.open_space),
+        ):
+            scan_values.extend(
+                (f"conditions.{condition_name}.{field}", value)
+                for field, value in _condition_values(condition)
+            )
+        if confirmed:
+            missing = [field for field, value in scan_values if not value]
+            if not order:
+                missing.append("order")
+            if missing:
+                raise ValidationRoundError(
+                    f"{prefix}.prototype 已确认但缺少：{', '.join(missing)}"
+                )
+    else:
+        legacy = _parse_prototype_condition(raw, f"{prefix}.prototype")
+        record = PrototypeObservationRecord(
+            version=1,
+            groupId="",
+            participantCode=participant_code,
+            order=order,
+            legacy=legacy,
+        )
+        scan_values = [("participantCode", participant_code)]
+        scan_values.extend(
+            (field, value) for field, value in _condition_values(legacy)
+        )
+        if confirmed:
+            missing = [field for field, value in scan_values if not value]
+            if not order:
+                missing.append("order")
+            if missing:
+                raise ValidationRoundError(
+                    f"{prefix}.prototype 已确认但缺少：{', '.join(missing)}"
+                )
+
+    for field, value in scan_values:
         if _EMAIL_RE.search(value) or _PHONE_RE.search(value):
             raise ValidationRoundError(f"{prefix}.prototype.{field} 含联系方式，请剔除后再归档")
-    return PrototypeObservationRecord(**values)
+    return record
+
+
+def is_complete_paired_prototype(
+    prototype: PrototypeObservationRecord | None,
+) -> bool:
+    if prototype is None or prototype.version != 2 or prototype.conditions is None:
+        return False
+    if not prototype.groupId or not prototype.participantCode or prototype.order not in {
+        "multi_first",
+        "open_first",
+    }:
+        return False
+    return all(
+        value
+        for condition in (
+            prototype.conditions.multi_compartment,
+            prototype.conditions.open_space,
+        )
+        for _, value in _condition_values(condition)
+    )
 
 
 def parse_validation_round(raw: object, index: int = 0) -> ValidationRoundRecord:
@@ -233,6 +347,22 @@ def load_validation_rounds_file(path: Path) -> list[ValidationRoundRecord]:
     return parse_validation_rounds_document(payload)
 
 
+def _legacy_validation_round_digest(record: ValidationRoundRecord) -> str:
+    payload = asdict(record)
+    prototype = payload.get("prototype")
+    if isinstance(prototype, dict) and prototype.get("version") == 1:
+        legacy = prototype.get("legacy") or {}
+        payload["prototype"] = {
+            "participantCode": prototype.get("participantCode", ""),
+            "order": prototype.get("order", ""),
+            "itemsLoaded": legacy.get("itemsLoaded", ""),
+            "retrieval": legacy.get("retrieval", ""),
+            "friction": legacy.get("friction", ""),
+        }
+    canonical = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
 def load_validation_rounds_archive_data(
     output_dir: Path = DEFAULT_OUTPUT_DIR,
 ) -> ValidationRoundsArchiveData:
@@ -252,7 +382,9 @@ def load_validation_rounds_archive_data(
         digest = validation_round_digest(record)
         expected = payload.get("record_sha256")
         if expected != digest:
-            raise ValidationRoundError(f"轮次归档哈希不匹配：{path}")
+            legacy_digest = _legacy_validation_round_digest(record)
+            if expected != legacy_digest:
+                raise ValidationRoundError(f"轮次归档哈希不匹配：{path}")
         if record.id in seen_ids:
             raise ValidationRoundError(f"轮次 ID 跨归档重复：{record.id}（{path}）")
         seen_ids.add(record.id)
@@ -313,6 +445,7 @@ def summarize_validation_rounds(records: list[ValidationRoundRecord]) -> str:
     confirmed = sum(record.confirmation == "confirmed" for record in records)
     pending = len(records) - confirmed
     prototype_count = sum(record.prototype is not None for record in records)
+    paired_count = sum(is_complete_paired_prototype(record.prototype) for record in records)
     by_claim: dict[str, int] = {}
     by_decision: dict[str, int] = {}
     for record in records:
@@ -322,7 +455,7 @@ def summarize_validation_rounds(records: list[ValidationRoundRecord]) -> str:
     dates = sorted(record.createdAt[:10] for record in records)
     lines = [
         f"校验通过：{len(records)} 轮；运营确认={confirmed}；"
-        f"待确认={pending}；原型测试轮次={prototype_count}",
+        f"待确认={pending}；原型测试轮次={prototype_count}；完整同组双条件={paired_count}",
         f"记录日期范围：{dates[0]} 至 {dates[-1]}",
         "按假设：" + "，".join(f"{claim}={count}" for claim, count in sorted(by_claim.items())),
         "按决定："

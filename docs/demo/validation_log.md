@@ -3,7 +3,7 @@
 > 闭环留痕：**假设 → 证据检索 → 四值判定 → 建议动作 → 运营决定 → 下一步**。
 > 判定口径见 `演示说明.md` 8.3 映射表；本日志同时是商业叙事的交付物样例——流程先于产品，我们自己就是第一个用户。
 > 后续每次验证在表末追加一行；运营决定一栏未经人工确认前一律写「待确认」，不以 Agent 推断代替运营意见。
-> 历史行保留当时口径：第 2 行的商品级 `conflicting` / `supported` 是包络兼容字段，不是当前工作台的卖点结论；当前验收统一以 `claim_decisions` 为准。
+> 历史行保留当时口径：第 2 行的商品级 `conflicting` / `supported` 是包络兼容字段，不是当前工作台的卖点结论；当前验收统一以 `claim_decisions` 为准。历史行中的测试数与来源路径描述均为当时快照，当前计数与准入范围以 `docs/status/STATUS.md` 和 `README.md` 为准。
 
 | # | 日期 | 卖点假设 | 假设来源 | 证据检索（摘要） | 判定 | 建议动作 | 运营决定 | 下一步 | 留痕 |
 |---|---|---|---|---|---|---|---|---|---|
@@ -18,7 +18,7 @@
 
 | 6 | 2026-11-27 | Hugging Face 德语评论命名检索 | 公开数据候选二次核验 | `GermanSentimentBank` 明确为 AI 合成数据；`sepidmnorozy/German_sentiment` 无许可且只有 `text/label`；书评集只有 26 条混合记录、其中 Amazon 评论不足 30 条且声明限研究教育、缺逐条来源 URL/review_id；`amazon-reviews-de-filtered` 无卡片/许可且只有 `review_body/class`；`german_products` 实际为商品描述 `input/output` | **候选全部否决**；合成、许可不明、字段不足或样本不足均不构成真实 L1 | 保持 real 场景零样本；不下载或展示候选评论 | 待确认（运营试用未执行） | ① 获取品牌授权评论；② 邀请跨境运营试用；③ 对新来源继续按许可、市场、日期、逐条出处与原始 ID 四项准入 | [GermanSentimentBank](https://huggingface.co/datasets/infinite-dataset-hub/GermanSentimentBank)、[German_sentiment](https://huggingface.co/datasets/sepidmnorozy/German_sentiment)、[书评集](https://huggingface.co/datasets/Susannevoemel/selbstwahrnehmung-buch-rezensionen-pressestimmen-2025)、[Amazon DE filtered](https://huggingface.co/datasets/maaaaxxx/amazon-reviews-de-filtered) |
 
-| 7 | 2026-11-28 | 公开德国 L1 候选第三次核验 | ① Amazon Reviews’23 官方数据字段有原文、ASIN、时间戳，但 Hugging Face 官方元数据标签为 `language:en`、`region:us`，没有德国/德语子集；② Trustpilot Business Reviews Dataset 为 AWS Marketplace 产品，未核验开放再使用许可；③ 搜索未发现同时具备德国市场、日期、商品 ID、逐条出处和可商用许可的旅行收纳包评论集 | **0 个候选准入**；字段完整不等于市场与许可合规 | 保持 real 场景德国 L1 零样本；只接受品牌授权导出或平台书面许可。新增假设级验证轮次，先让真人试用观察按轮次留痕，数据到位后同框架接入 | 待确认（真人运营试用未执行） | ① 获取品牌授权评论；② 邀请跨境运营按轮次记录；③ 对新来源继续执行许可、市场、日期、逐条出处与原始 ID 准入 | [Amazon Reviews’23 官方](https://amazon-reviews-2023.github.io/)、[Hugging Face 元数据](https://huggingface.co/datasets/McAuley-Lab/Amazon-Reviews-2023)、[Trustpilot AWS Marketplace](https://aws.amazon.com/marketplace/pp/prodview-ogq7zgb7kxi3e) |
+| 7 | 2026-11-28 | 公开德国 L1 候选第三次核验 | ① Amazon Reviews’23 官方数据字段有原文、ASIN、时间戳，但 Hugging Face 官方元数据标签为 `language:en`、`region:us`，没有德国/德语子集；② Trustpilot Business Reviews Dataset 为 AWS Marketplace 产品，未核验开放再使用许可；③ 搜索未发现同时具备德国市场、日期、商品 ID、逐条出处和可商用许可的旅行收纳包评论集 | **0 个候选准入**；字段完整不等于市场与许可合规 | 保持 real 场景德国 L1 零样本；只接受品牌授权导出或平台书面许可。先准备轮次留痕功能，真实案例证据链完成后再邀请真人试用 | 待确认（真人运营试用未执行） | ① 获取品牌授权评论；② 完成真实案例证据链；③ 邀请跨境运营按轮次记录；④ 对新来源继续执行许可、市场、日期、逐条出处与原始 ID 准入 | [Amazon Reviews’23 官方](https://amazon-reviews-2023.github.io/)、[Hugging Face 元数据](https://huggingface.co/datasets/McAuley-Lab/Amazon-Reviews-2023)、[Trustpilot AWS Marketplace](https://aws.amazon.com/marketplace/pp/prodview-ogq7zgb7kxi3e) |
 
 | 8 | 2026-11-28 | 真实商品案例完成门禁 | 原始 idea 的“先完成真实商品案例，再请运营试用”验收 | 新增 readiness 服务、CLI 与 API，覆盖授权 L1、溯源、模拟隔离、归属、人工复核、逐卖点 n≥30 和运营确认；12 项定向测试通过。当前 CLI 实测返回 blocked，真实 L1 0 条 | **真实案例未完成**；代码门禁已就绪，不把测试夹具、模拟评论或待确认草稿计为完成 | 保持 real 场景证据不足；取得品牌授权导出或 Amazon 书面许可并完成运营轮次归档后再跑 `--require-trial-complete` | 待确认（真人运营试用未执行） | ① 获取授权德国 L1；② 完成复核与逐卖点样本；③ 运营按假设确认轮次并归档 | `apps/api/tests/test_case_readiness.py`、`scripts/audit_case.py`、`apps/api/src/crosspilot_api/routers/case.py` |
 
@@ -29,6 +29,7 @@
 | 13 | 2026-11-28 | Claim-aware LLM 卖点评测 | 防止整条商品极性冒充卖点证据 | 新增 claim 上下文适配器、专用提示词指纹与缓存键；故障回退同卖点规则基线。Mock 测试覆盖上下文、缺术语拒绝、缓存隔离与回退不缓存；完整后端 361 测试通过 | **工程链路已验证，真实 LLM 调用未执行** | 凭据与授权 L1 到位后运行 `--dataset l1 --classifier llm`，对照 rule 并记录回退率 | 待确认（真实模型评测未执行） | ① 配置 LLM 三项环境变量；② 跑人工金标子集；③ 达标后再进生产判定链 | `apps/api/src/crosspilot_api/services/stance_llm.py`、`apps/api/tests/test_stance_llm.py`、`apps/api/tests/test_stance_eval.py` |
 
 | 14 | 2026-11-28 | 开发进度、文档同步与原始 idea 对齐审计 | 用户要求先清点进度/改动/必要文件，再评估是否围绕原始 idea 开发 | 双自检实测 367 测试、9 来源校验、97 前端断言全绿；61 改 + 27 新增未提交；真实 L1/轮次/评测报告均为 0；严格完成门禁返回 1；浏览器结构检查确认真实/演示边界与门禁提示 | **工程与方法链已验证，真实案例与模型实测未完成**；文档旧口径已同步，不把商品级演示字段当卖点结论 | 保持当前实现，不新增偏离 idea 的功能；提交前再跑双自检，真实数据到位后执行采样、复核、运营轮次与模型评测 | 待确认（真人运营试用未执行） | ① 获取授权德国 L1；② 逐卖点复核并达到 n≥30；③ 真人运营/原型试用并归档；④ 生成规则/LLM 卖点评测报告 | `docs/status/STATUS.md`「二·补二」、`docs/devlog/2026-11.md` 第五十三轮 |
+| 15 | 2026-11-28 | 原始 idea 二次评估与同组双条件原型对齐 | 用户要求再次评估是否围绕原始 idea，并改动、二次审查、更新交接与 Git | 审计发现旧原型记录只有一套混合文字，无法证明同一参与者完成两种条件；升级 version 2 契约、前端双条件表单、历史展示、JSON/归档、PII 校验与冲突卖点 readiness 门禁；同步 UI 组件库与文档；二次审查修复旧版归档哈希兼容与 info 徽标语义，374 项后端测试、100 项前端断言通过 | **核心 idea 对齐度提升**：假设→评论分层→证据不足→访谈/原型/A-B→L1/L2 对照→三栏与模拟标识均有实现；真实案例、运营试用与模型实测仍受外部数据/真人/凭据阻塞 | 保持当前范围，不新增偏离 idea 的功能；真实数据到位后先过 `--require-ready`，再执行双条件原型与运营试用并过 `--require-trial-complete` | 待确认（真人运营试用未执行） | ① 授权德国 L1；② 逐卖点复核与 n≥30；③ 同组双条件原型；④ 运营轮次归档；⑤ rule/LLM 真实评测 | `apps/web/app/utils/validation-round.ts`、`apps/api/src/crosspilot_api/services/validation_round.py`、`case_readiness.py`、`docs/status/STATUS.md` |
 
 ## 运营试用记录（待执行，不得视为已完成）
 
@@ -36,7 +37,7 @@
 - [x] 公开页面候选因平台条款否决；自动提取原文与元数据已删除，未入库。
 - [x] 本地运营试用表单已提供（`/history`），支持本地保存与 JSON 导出；填写、刷新恢复、清空已实测。新增完整性校验：空记录禁止导出，不完整记录禁止标记「运营已确认」，不完整草稿使用独立文件名；非法本地存储会自动降级为待确认。
 - [x] 假设级验证轮次已提供：工作台按当前假设追加观察、决定、理由、下一步与负责人，历史页回看、导出并填入运营试用总结；第二轮追加不覆盖第一轮，未确认轮次不冒充真人试用。
-- [x] 同组原型测试可结构化记录：参与者编号、多隔层/开放空间测试顺序、装什么、怎么取、哪里麻烦；工作台、历史页、JSON 导出与 SHA-256 归档同源，已确认时缺一不可。当前无真人原型记录。
+- [x] 同组原型测试可结构化记录：version 2 按测试组、参与者、顺序分别记录多隔层版与开放空间版的装什么、怎么取、哪里麻烦；工作台、历史页、JSON 导出与 SHA-256 归档同源，已确认时缺一不可。旧版混合记录可读取但不构成双条件证据；冲突卖点缺完整配对结果不得达到 `trial_complete`。当前无真人原型记录。
 - [x] 验证轮次可归档：`scripts/import_validation_rounds.py` 支持 dry-run、契约/隐私/确认完整性校验、按假设汇总与 SHA-256 不可变归档；重复导入不覆盖旧文件。归档加载额外拒绝跨文件重复 `round.id`，防止重复轮次计入 readiness。当前 `data/validation_rounds/` 无真人记录。
 - [ ] 真实运营按每个活跃卖点保存并确认 `real` 轮次，引用同卖点真实 `review_id: source_url`，填写 `market=de` 并绑定当前 `l1SnapshotSha256`，导出 `crosspilot-validation-rounds.json` 后先 dry-run 再归档；单独的 `/history` 运营总结表不计入 readiness。
 - [x] 真实案例完成审计已提供：`scripts/audit_case.py`、`/api/case/readiness` 与 `/history` 门禁面板统一检查授权德国 L1、溯源、模拟隔离、归属、人工复核、逐卖点 `n≥30` 和 `real` 场景运营确认；运营轮次必须引用同卖点真实 `review_id: source_url`，仅写 `claim_id` 不计入闭环。fixtures 模式不伪造结果，当前实测为 `blocked`，不得标记真实案例完成。
@@ -61,7 +62,7 @@
 - [x] 品牌数据请求包与运营试用执行包已准备（`docs/research/CrossPilot_证据_dim03_德国反馈获取路径.md` §3.6–3.8）；仅完成外包协作准备，不等于已取得数据或已执行试用。
 - [ ] 邀请 1 位跨境运营或品牌负责人试用，记录日期、角色、试用场景与决定。
 - [ ] 运营只看证据与出处，独立写下一个会改变上下架决策的卖点判断。
-- [ ] 对存在分歧的卖点执行同组原型测试：多隔层版 vs 开放空间版；记录装什么、怎么取、哪里麻烦。
+- [ ] 对存在分歧的卖点执行同组原型测试：同一测试组/参与者分别使用多隔层版与开放空间版，逐条件记录装什么、怎么取、哪里麻烦。
 - [ ] 记录访谈原话、A/B 文案选择理由、样本偏差与仍未回答的问题。
 - [ ] 由运营确认最终决定；未确认前一律写「待确认」，不以 Agent 推断代替。
 

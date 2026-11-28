@@ -13,12 +13,13 @@ import {
   emptyPrototypeObservation,
   emptyValidationRound,
   hasValidationRoundContent,
+  isPairedPrototype,
   missingValidationRoundFields,
   normalizeValidationRound,
   normalizeValidationRounds,
   validationRoundErrors,
 } from "../utils/validation-round"
-import type { PrototypeObservation, ValidationRound } from "../utils/validation-round"
+import type { PairedPrototypeObservation, ValidationRound } from "../utils/validation-round"
 import AppShell from "../components/AppShell.vue"
 import StanceBanner from "../components/StanceBanner.vue"
 import HypothesisEvidence from "../components/HypothesisEvidence.vue"
@@ -52,7 +53,7 @@ const roundDraft = ref<ValidationRound>(emptyValidationRound())
 const showRoundForm = ref(false)
 const roundFeedback = ref("")
 const usePrototype = ref(false)
-const prototypeDraft = ref<PrototypeObservation>(emptyPrototypeObservation())
+const prototypeDraft = ref<PairedPrototypeObservation>(emptyPrototypeObservation())
 
 const scenario = computed<ScenarioId>(() => {
   const value = String(route.query.scenario ?? "real")
@@ -215,6 +216,9 @@ const activePlan = computed(() =>
 const activeComparison = computed(() =>
   envelope.value?.comparisons.find((item) => item.claim_id === activeHypothesisId.value) ?? null,
 )
+const isPairedPrototypePlan = computed(() =>
+  activePlan.value?.prototypeTitle.includes("多隔层 vs 开放空间") ?? false,
+)
 const activeQuestions = computed(() => {
   const activeId = activeView.value?.hypothesis.id
   const title = activeView.value?.hypothesis.title
@@ -284,15 +288,25 @@ function saveValidationRound() {
   if (usePrototype.value) {
     draftSource.prototype = { ...prototypeDraft.value }
     const hasPrototypeContent = Boolean(
-      prototypeDraft.value.itemsLoaded.trim() ||
-      prototypeDraft.value.retrieval.trim() ||
-      prototypeDraft.value.friction.trim(),
+      prototypeDraft.value.groupId.trim() ||
+      prototypeDraft.value.participantCode.trim() ||
+      prototypeDraft.value.conditions.multi_compartment.itemsLoaded.trim() ||
+      prototypeDraft.value.conditions.multi_compartment.retrieval.trim() ||
+      prototypeDraft.value.conditions.multi_compartment.friction.trim() ||
+      prototypeDraft.value.conditions.open_space.itemsLoaded.trim() ||
+      prototypeDraft.value.conditions.open_space.retrieval.trim() ||
+      prototypeDraft.value.conditions.open_space.friction.trim(),
     )
     if (!draftSource.observation.trim() && hasPrototypeContent) {
       draftSource.observation = [
-        `装什么：${prototypeDraft.value.itemsLoaded || "待记录"}`,
-        `怎么取：${prototypeDraft.value.retrieval || "待记录"}`,
-        `哪里麻烦：${prototypeDraft.value.friction || "待记录"}`,
+        `测试组：${prototypeDraft.value.groupId || "待记录"}`,
+        `参与者：${prototypeDraft.value.participantCode || "待记录"}`,
+        `多隔层版装什么：${prototypeDraft.value.conditions.multi_compartment.itemsLoaded || "待记录"}`,
+        `多隔层版怎么取：${prototypeDraft.value.conditions.multi_compartment.retrieval || "待记录"}`,
+        `多隔层版哪里麻烦：${prototypeDraft.value.conditions.multi_compartment.friction || "待记录"}`,
+        `开放空间版装什么：${prototypeDraft.value.conditions.open_space.itemsLoaded || "待记录"}`,
+        `开放空间版怎么取：${prototypeDraft.value.conditions.open_space.retrieval || "待记录"}`,
+        `开放空间版哪里麻烦：${prototypeDraft.value.conditions.open_space.friction || "待记录"}`,
       ].join("；")
     }
   } else {
@@ -671,7 +685,7 @@ useHead({ title: "卖点验证工作台 · CrossPilot 2.0" })
               <input v-model="productInput" type="text" class="wb__input" placeholder="输入检索产品" />
             </label>
             <span class="wb__market">德国市场</span>
-            <button type="submit" class="btn btn--primary btn--sm">检索证据</button>
+            <CpButton type="submit" size="sm">检索证据</CpButton>
           </form>
         </div>
       </header>
@@ -679,7 +693,7 @@ useHead({ title: "卖点验证工作台 · CrossPilot 2.0" })
       <div v-if="pending" class="statebox">正在加载证据…</div>
       <div v-else-if="error" class="statebox statebox--error">
         <p>证据加载失败：{{ (error as Error).message }}</p>
-        <button type="button" class="btn btn--primary btn--sm" @click="refresh()">重试</button>
+        <CpButton size="sm" @click="refresh()">重试</CpButton>
       </div>
 
       <template v-else-if="envelope">
@@ -693,17 +707,28 @@ useHead({ title: "卖点验证工作台 · CrossPilot 2.0" })
           :query="envelope.query || searchQuery"
         />
 
-        <p v-if="envelope.l1Notice" class="wb__notice wb__notice--warning" role="status">
-          <strong>L1 数据提示</strong>{{ envelope.l1Notice }}
-        </p>
-        <p v-if="showMockNotice" class="wb__notice">
-          <strong>{{ hasMixedEvidence ? "混合数据 · 含模拟示例" : "演示模式 · Mock 数据" }}</strong>
+        <CpNotice
+          v-if="envelope.l1Notice"
+          tone="warning"
+          title="L1 数据提示"
+          class="wb__notice wb__notice--warning"
+          role="status"
+        >
+          {{ envelope.l1Notice }}
+        </CpNotice>
+        <CpNotice
+          v-if="showMockNotice"
+          tone="demo"
+          :title="hasMixedEvidence ? '混合数据 · 含模拟示例' : '演示模式 · Mock 数据'"
+          class="wb__notice"
+          role="status"
+        >
           {{
             hasMixedEvidence
               ? "同时包含真实与模拟评论；模拟卡不参与真实结论，支持/反对计数分别标注真实与演示。"
               : "演示数据：模拟回填，非真实德国消费者反馈；所有评论均为模拟示例，仅用于体验证据验证流程。"
           }}
-        </p>
+        </CpNotice>
 
         <div class="wb__mobile-tabs" role="tablist" aria-label="工作台面板">
           <button
@@ -768,9 +793,9 @@ useHead({ title: "卖点验证工作台 · CrossPilot 2.0" })
                     导入归属 ID：<code>{{ view.hypothesis.id }}</code>
                   </p>
                 </div>
-                <span class="status-pill" :class="STATUS_META[view.status].cls">
+                <CpStatusPill :tone="STATUS_META[view.status].tone">
                   {{ STATUS_META[view.status].label }}
-                </span>
+                </CpStatusPill>
                 <span class="wb__hypothesis-counts num">
                   {{ view.supportCount }} 支持 · {{ view.opposeCount }} 反对 · {{ view.missingCount }} 语境
                 </span>
@@ -794,7 +819,7 @@ useHead({ title: "卖点验证工作台 · CrossPilot 2.0" })
                   <input v-model="customKeywords" type="text" aria-label="自定义假设归属关键词" placeholder="逗号分隔，中英文均可" />
                 </label>
                 <p v-if="customError" class="wb__custom-error" role="alert">{{ customError }}</p>
-                <button type="submit" class="btn btn--primary btn--sm">创建并验证</button>
+                <CpButton type="submit" size="sm">创建并验证</CpButton>
                 <p class="wb__custom-hint">创建后显示 claim_id；授权评论导入时填写该 ID 即可归属。假设仅保存在本机浏览器。</p>
               </form>
             </div>
@@ -832,9 +857,9 @@ useHead({ title: "卖点验证工作台 · CrossPilot 2.0" })
               >
                 <header class="wb__review-head">
                   <h3>不相关 / 未归属证据</h3>
-                  <span class="status-pill status--info num">
+                  <CpStatusPill tone="info" numeric>
                     {{ (grouped?.irrelevant.length ?? 0) + (grouped?.unassigned.length ?? 0) }} 张
-                  </span>
+                  </CpStatusPill>
                 </header>
                 <p class="wb__review-note">两类证据分开保留，均不参与状态判定；不相关是相关性判断，未归属是卖点归属缺失。</p>
                 <details v-if="grouped?.irrelevant.length" class="wb__review-group">
@@ -901,9 +926,9 @@ useHead({ title: "卖点验证工作台 · CrossPilot 2.0" })
               <details class="wb__round">
                 <summary>记录本轮验证结果 · {{ currentRounds.length }} 轮</summary>
                 <p class="wb__round-note">按假设追加轮次，不覆盖旧观察；可启用同组原型测试，结构化记录参与者、顺序、装什么、怎么取、哪里麻烦。保存到本机浏览器，未确认前不等于真人试用完成。真实案例完成门禁要求引用同卖点的 review_id: source_url，并绑定当前 L1 snapshot_sha256；仅写 claim_id 或旧快照轮次不计入运营闭环。</p>
-                <button v-if="!showRoundForm" type="button" class="btn btn--ghost btn--sm" @click="startValidationRound">
+                <CpButton v-if="!showRoundForm" variant="ghost" size="sm" @click="startValidationRound">
                   开始记录本轮
-                </button>
+                </CpButton>
                 <form v-else class="wb__round-form" @submit.prevent="saveValidationRound">
                   <label>
                     <span>证据 ID / 链接</span>
@@ -914,35 +939,59 @@ useHead({ title: "卖点验证工作台 · CrossPilot 2.0" })
                     <span>本轮观察</span>
                     <textarea v-model="roundDraft.observation" rows="4" aria-label="本轮观察" placeholder="访谈原话、装什么、怎么取、哪里麻烦" />
                   </label>
-                  <label class="wb__prototype-toggle">
+                  <label v-if="isPairedPrototypePlan" class="wb__prototype-toggle">
                     <input v-model="usePrototype" type="checkbox" />
-                    <span>本轮为同组原型测试（多隔层 vs 开放空间）</span>
+                    <span>记录同组原型测试（双条件：多隔层 vs 开放空间）</span>
                   </label>
                   <div v-if="usePrototype" class="wb__prototype-fields">
-                    <label>
-                      <span>参与者编号</span>
-                      <input v-model="prototypeDraft.participantCode" type="text" maxlength="100" aria-label="原型参与者编号" placeholder="如 P01，不填姓名或联系方式" />
-                    </label>
-                    <label>
-                      <span>测试顺序</span>
-                      <select v-model="prototypeDraft.order" aria-label="原型测试顺序">
-                        <option value="">待记录</option>
-                        <option value="multi_first">先用多隔层，再用开放空间</option>
-                        <option value="open_first">先用开放空间，再用多隔层</option>
-                      </select>
-                    </label>
-                    <label>
-                      <span>装什么</span>
-                      <textarea v-model="prototypeDraft.itemsLoaded" rows="3" maxlength="2000" aria-label="原型装载观察" placeholder="每类物品放在哪个区域、是否折叠或挤压、是否放不下" />
-                    </label>
-                    <label>
-                      <span>怎么取</span>
-                      <textarea v-model="prototypeDraft.retrieval" rows="3" maxlength="2000" aria-label="原型取物观察" placeholder="首次拿取是否成功、开合次数、翻找步数、是否倒空包体" />
-                    </label>
-                    <label>
-                      <span>哪里麻烦</span>
-                      <textarea v-model="prototypeDraft.friction" rows="3" maxlength="2000" aria-label="原型麻烦点" placeholder="卡住拉链、物品遮挡、难度评分或参与者原话" />
-                    </label>
+                    <div class="wb__prototype-meta">
+                      <label>
+                        <span>测试组编号</span>
+                        <input v-model="prototypeDraft.groupId" type="text" maxlength="100" aria-label="原型测试组编号" placeholder="如 G01，同一组参与者保持一致" />
+                      </label>
+                      <label>
+                        <span>参与者编号</span>
+                        <input v-model="prototypeDraft.participantCode" type="text" maxlength="100" aria-label="原型参与者编号" placeholder="如 P01，不填姓名或联系方式" />
+                      </label>
+                      <label>
+                        <span>测试顺序</span>
+                        <select v-model="prototypeDraft.order" aria-label="原型测试顺序">
+                          <option value="">待记录</option>
+                          <option value="multi_first">先用多隔层，再用开放空间</option>
+                          <option value="open_first">先用开放空间，再用多隔层</option>
+                        </select>
+                      </label>
+                    </div>
+                    <fieldset class="wb__prototype-condition">
+                      <legend>多隔层版</legend>
+                      <label>
+                        <span>装什么</span>
+                        <textarea v-model="prototypeDraft.conditions.multi_compartment.itemsLoaded" rows="3" maxlength="2000" aria-label="多隔层版装载观察" placeholder="每类物品放在哪个区域、是否折叠或挤压、是否放不下" />
+                      </label>
+                      <label>
+                        <span>怎么取</span>
+                        <textarea v-model="prototypeDraft.conditions.multi_compartment.retrieval" rows="3" maxlength="2000" aria-label="多隔层版取物观察" placeholder="首次拿取是否成功、开合次数、翻找步数、是否倒空包体" />
+                      </label>
+                      <label>
+                        <span>哪里麻烦</span>
+                        <textarea v-model="prototypeDraft.conditions.multi_compartment.friction" rows="3" maxlength="2000" aria-label="多隔层版麻烦点" placeholder="卡住拉链、物品遮挡、难度评分或参与者原话" />
+                      </label>
+                    </fieldset>
+                    <fieldset class="wb__prototype-condition">
+                      <legend>开放空间版</legend>
+                      <label>
+                        <span>装什么</span>
+                        <textarea v-model="prototypeDraft.conditions.open_space.itemsLoaded" rows="3" maxlength="2000" aria-label="开放空间版装载观察" placeholder="同一批物品如何摆放、是否折叠或挤压、是否放不下" />
+                      </label>
+                      <label>
+                        <span>怎么取</span>
+                        <textarea v-model="prototypeDraft.conditions.open_space.retrieval" rows="3" maxlength="2000" aria-label="开放空间版取物观察" placeholder="首次拿取是否成功、翻找步数、是否倒空包体" />
+                      </label>
+                      <label>
+                        <span>哪里麻烦</span>
+                        <textarea v-model="prototypeDraft.conditions.open_space.friction" rows="3" maxlength="2000" aria-label="开放空间版麻烦点" placeholder="物品遮挡、滑动、难度评分或参与者原话" />
+                      </label>
+                    </fieldset>
                   </div>
                   <label>
                     <span>运营决定</span>
@@ -971,8 +1020,8 @@ useHead({ title: "卖点验证工作台 · CrossPilot 2.0" })
                     </select>
                   </label>
                   <div class="wb__round-actions">
-                    <button type="submit" class="btn btn--primary btn--sm">保存本轮</button>
-                    <button type="button" class="btn btn--ghost btn--sm" @click="showRoundForm = false">取消</button>
+                    <CpButton type="submit" size="sm">保存本轮</CpButton>
+                    <CpButton variant="ghost" size="sm" @click="showRoundForm = false">取消</CpButton>
                   </div>
                 </form>
                 <p v-if="roundFeedback" class="wb__round-feedback" role="status">{{ roundFeedback }}</p>
@@ -980,18 +1029,37 @@ useHead({ title: "卖点验证工作台 · CrossPilot 2.0" })
                   <article v-for="round in currentRounds" :key="round.id" class="wb__round-item">
                     <header>
                       <span class="num">{{ round.createdAt.replace("T", " ").slice(0, 16) }}</span>
-                      <span class="status-pill" :class="round.confirmation === 'confirmed' ? 'status--ok' : 'status--warn'">
+                      <CpStatusPill :tone="round.confirmation === 'confirmed' ? 'ok' : 'warn'">
                         {{ round.confirmation === "confirmed" ? "运营已确认" : "待确认" }}
-                      </span>
+                      </CpStatusPill>
                     </header>
                     <h4>{{ decisionLabel(round.decision) }} · {{ round.hypothesisTitle }}</h4>
                     <p>{{ round.observation || "尚未填写观察" }}</p>
                     <details v-if="round.prototype" class="wb__round-prototype">
-                      <summary>原型测试结构化记录</summary>
-                      <p>参与者：{{ round.prototype.participantCode }}；顺序：{{ round.prototype.order === "multi_first" ? "多隔层优先" : "开放空间优先" }}</p>
-                      <p><strong>装什么：</strong>{{ round.prototype.itemsLoaded }}</p>
-                      <p><strong>怎么取：</strong>{{ round.prototype.retrieval }}</p>
-                      <p><strong>哪里麻烦：</strong>{{ round.prototype.friction }}</p>
+                      <summary>{{ isPairedPrototype(round.prototype) ? "同组双条件原型测试记录" : "旧版原型混合记录（不构成双条件证据）" }}</summary>
+                      <template v-if="isPairedPrototype(round.prototype)">
+                        <p>测试组：{{ round.prototype.groupId }}；参与者：{{ round.prototype.participantCode }}；顺序：{{ round.prototype.order === "multi_first" ? "多隔层优先" : round.prototype.order === "open_first" ? "开放空间优先" : "待记录" }}</p>
+                        <div class="wb__prototype-result">
+                          <section>
+                            <h5>多隔层版</h5>
+                            <p><strong>装什么：</strong>{{ round.prototype.conditions.multi_compartment.itemsLoaded }}</p>
+                            <p><strong>怎么取：</strong>{{ round.prototype.conditions.multi_compartment.retrieval }}</p>
+                            <p><strong>哪里麻烦：</strong>{{ round.prototype.conditions.multi_compartment.friction }}</p>
+                          </section>
+                          <section>
+                            <h5>开放空间版</h5>
+                            <p><strong>装什么：</strong>{{ round.prototype.conditions.open_space.itemsLoaded }}</p>
+                            <p><strong>怎么取：</strong>{{ round.prototype.conditions.open_space.retrieval }}</p>
+                            <p><strong>哪里麻烦：</strong>{{ round.prototype.conditions.open_space.friction }}</p>
+                          </section>
+                        </div>
+                      </template>
+                      <div v-else>
+                        <p>参与者：{{ round.prototype.participantCode }}；顺序：{{ round.prototype.order === "multi_first" ? "多隔层优先" : round.prototype.order === "open_first" ? "开放空间优先" : "待记录" }}</p>
+                        <p><strong>装什么：</strong>{{ round.prototype.legacy.itemsLoaded }}</p>
+                        <p><strong>怎么取：</strong>{{ round.prototype.legacy.retrieval }}</p>
+                        <p><strong>哪里麻烦：</strong>{{ round.prototype.legacy.friction }}</p>
+                      </div>
                     </details>
                     <p v-if="round.rationale"><strong>理由：</strong>{{ round.rationale }}</p>
                     <p v-if="round.nextAction"><strong>下一步：</strong>{{ round.nextAction }}{{ round.owner ? `（${round.owner}）` : "" }}</p>
@@ -1003,18 +1071,18 @@ useHead({ title: "卖点验证工作台 · CrossPilot 2.0" })
                 </div>
               </details>
 
-              <button type="button" class="btn btn--primary btn--sm wb__copy" @click="exportCasePackage">
+              <CpButton size="sm" class="wb__copy" @click="exportCasePackage">
                 导出案例证据包
-              </button>
-              <button type="button" class="btn btn--ghost btn--sm wb__copy" @click="exportL1ImportTemplate">
+              </CpButton>
+              <CpButton variant="ghost" size="sm" class="wb__copy" @click="exportL1ImportTemplate">
                 导出 L1 数据导入模板
-              </button>
+              </CpButton>
               <p class="wb__action-hint">
                 模板只含当前 query、自定义 claim_terms 与内部验证用途；不含评论和授权凭据，补齐 source_id、authorization、authorization_ref、cards 后才能导入。
               </p>
-              <button type="button" class="btn btn--ghost btn--sm wb__copy" @click="copyPlan">
+              <CpButton variant="ghost" size="sm" class="wb__copy" @click="copyPlan">
                 复制完整验证计划
-              </button>
+              </CpButton>
               <p v-if="copyFeedback" class="wb__copy-feedback" role="status">{{ copyFeedback }}</p>
               <details class="wb__plan-preview">
                 <summary>展开完整计划（可手动选择）</summary>

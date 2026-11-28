@@ -72,6 +72,7 @@
 - [ ] 未命中卖点术语、`claim_id=unassigned` 或未声明 `claim_terms` 的自定义卖点已回退整条规则票并列入人工复核；不得把回退票当作该卖点的精确证据
 - [ ] `real` 场景按 `claim_id` 独立判定；L2/L3 只进入跨来源待验证问题，不改变 L1 偏好判定
 - [ ] 导入完成不等于运营试用完成；仍须由真实运营在工作台为每个活跃卖点保存并确认 `real` 轮次，引用同卖点真实 `review_id: source_url`，填写 `market=de` 并绑定当前 `l1SnapshotSha256`，再导出 `crosspilot-validation-rounds.json` 并归档；单独的 `/history` 运营总结表不计入 readiness
+- [ ] 冲突卖点已执行同组双条件原型：version 2 记录同一 `groupId` / `participantCode` 下多隔层版与开放空间版各自的装载、取物、麻烦点；旧版混合记录不得替代该证据
 - [ ] 保存 readiness CLI JSON/API 结果时一并记录 `snapshot_sha256` 与 `rounds_archive_sha256`，确保审计结论可追溯到具体 L1 快照和运营轮次版本
 - [ ] 用 `--claim-id` 或 readiness API 的重复 `claim_id` 参数指定活跃卖点；自定义-only 案例不得被未活跃的内置三项零样本阻塞，活跃零样本仍必须保持证据不足
 - [ ] 轮次归档加载时确认 `round.id` 跨文件唯一；同一 ID 的不同内容文件必须清理后再审计，不得重复计入运营试用
@@ -119,7 +120,7 @@
 
 - [ ] 证据不足渲染为独立空状态卡片；证据冲突左右并排原文（缺一即功能未完成）
 - [ ] `bash scripts/check.sh` 六道全绿（fresh clone 时 MARC 结构校验一道红属预期）
-- [ ] `bash scripts/check_web.sh` 97 断言全绿；录屏/提交前必跑
+- [ ] `bash scripts/check_web.sh` 100 断言全绿；录屏/提交前必跑
 - [ ] 演示 Runbook（`docs/demo/演示说明.md`）三场景可达，截图与当前版本一致
 - [ ] GitHub public 仓库 `SilverBullet-Yu/crosspilot` 的 `main` 与本地一致，最近一次 push 的 CI 为 success
 - [ ] `../status/STATUS.md` 更新为当前状态（唯一事实来源，交班最后一件事）
