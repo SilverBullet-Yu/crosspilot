@@ -101,8 +101,8 @@ const questionViews = computed(() =>
           <li v-for="card in plan.basis.cards" :key="`${card.review_id ?? card.source_url}-${card.published_on}`">
             <blockquote>{{ card.excerpt }}</blockquote>
             <p>
-              <span class="badge" :class="`badge--${card.level}`">{{ card.level }} 一手反馈</span>
-              <span v-if="card.is_demo_data" class="badge badge--demo">模拟示例</span>
+              <CpBadge :tone="card.level === 'L1' ? 'l1' : card.level === 'L2' ? 'l2' : 'l3'">{{ card.level }} 一手反馈</CpBadge>
+              <CpBadge v-if="card.is_demo_data" tone="demo">模拟示例</CpBadge>
               <a :href="card.source_url" target="_blank" rel="noopener noreferrer">{{ card.review_id || "原文出处" }} ↗</a>
             </p>
           </li>

@@ -2,7 +2,7 @@
    CrossPilot 2.0 —— 工作台式多页应用（产品概览 / 卖点验证工作台 / 历史验证项目）
    依赖最小化约束：不引入 UI 组件库、不引入图标库（图标为内联 SVG）。
 
-   ★ 全应用统一设计规范（唯一事实来源；新增组件先对照本节再写样式）
+   ★ 全应用统一设计规范（政策见 ../../../DESIGN.md；本节为代码级 tokens 镜像）
    ── 色彩
      双皮肤：日间暖白 + 深橄榄绿 / 夜间炭黑 + 浅柠绿
      品牌 --accent：只用于 logo / active / 链接 / 主按钮 / focus——绝不承载判定语义
@@ -83,6 +83,17 @@
   --radius-card: 10px;
   --radius-control: 6px;
   --shadow-hero: 0 18px 48px light-dark(rgba(31, 42, 25, .08), rgba(0, 0, 0, .28));
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-14: 56px;
 
   --topbar-h: 52px;
   --sbw: 248px;              /* 侧栏宽（折叠时 64px） */
@@ -1154,8 +1165,20 @@ details[open] .unmatched__toggle::after { content: "收起 ▴"; }
 .wb__prototype-toggle { display: flex !important; align-items: flex-start; gap: 7px !important; cursor: pointer; }
 .wb__prototype-toggle input { width: 14px; height: 14px; margin-top: 2px; accent-color: var(--accent); flex: none; }
 .wb__prototype-fields { display: grid; gap: 8px; padding: 10px; border-left: 2px solid var(--accent-line); background: var(--panel-soft); }
+.wb__prototype-meta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.wb__prototype-meta label:last-child { grid-column: 1 / -1; }
+.wb__prototype-condition { display: grid; gap: 8px; min-width: 0; margin: 0; padding: 10px; border: 1px solid var(--line); background: var(--panel); }
+.wb__prototype-condition legend { padding: 0 5px; color: var(--accent-deep); font-size: 11px; font-weight: 700; }
+.wb__prototype-result { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+.wb__prototype-result section { min-width: 0; padding: 8px; border: 1px solid var(--line); background: var(--panel-soft); }
+.wb__prototype-result h5 { margin: 0 0 5px; color: var(--accent-deep); font-size: 10.5px; }
+.wb__prototype-result p { margin: 4px 0 0; color: var(--ink-soft); font-size: 10.5px; line-height: 1.7; overflow-wrap: anywhere; }
 .wb__round-prototype { margin-top: 8px; padding: 8px; border: 1px dashed var(--line-strong); color: var(--ink-faint); font-size: 10px; }
 .wb__round-prototype summary { cursor: pointer; }
+@media (max-width: 760px) {
+  .wb__prototype-meta, .wb__prototype-result { grid-template-columns: 1fr; }
+  .wb__prototype-meta label:last-child { grid-column: auto; }
+}
 .wb__round-actions { display: flex; flex-wrap: wrap; gap: 7px; }
 .wb__round-feedback { margin: 8px 0 0; color: var(--c-warn); font-size: 10.5px; line-height: 1.7; }
 .wb__round-list { display: grid; gap: 9px; margin-top: 12px; }

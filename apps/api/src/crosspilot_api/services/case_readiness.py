@@ -5,9 +5,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import StrEnum
 
-from ..domain.evidence import Decision, EvidenceCard, EvidenceLevel
+from ..domain.evidence import Decision, DecisionState, EvidenceCard, EvidenceLevel
 from .claims import claim_ids_from_cards
-from .validation_round import ValidationRoundRecord
+from .validation_round import ValidationRoundRecord, is_complete_paired_prototype
 
 
 class ReadinessLevel(StrEnum):
@@ -146,9 +146,25 @@ def assess_case_readiness(
         claim_id: sum(round_record.claimId == claim_id for round_record in confirmed_rounds)
         for claim_id in known_claims
     }
+    conflicting_claims = {
+        claim_id
+        for claim_id, decision in claim_decisions.items()
+        if decision.state is DecisionState.CONFLICTING
+    }
+    paired_missing_claims = {
+        claim_id
+        for claim_id in conflicting_claims
+        if not any(
+            round_record.claimId == claim_id
+            and round_record.status == "conflicting"
+            and is_complete_paired_prototype(round_record.prototype)
+            for round_record in confirmed_rounds
+        )
+    }
+    paired_prototype_complete = not paired_missing_claims
     trial_complete = bool(known_claims) and all(
         confirmed_by_claim[claim_id] > 0 for claim_id in known_claims
-    )
+    ) and paired_prototype_complete
     valid_market = market.lower() == "de"
     base_ready = (
         bool(query.strip())
@@ -166,6 +182,13 @@ def assess_case_readiness(
         level = ReadinessLevel.TRIAL_COMPLETE
     else:
         level = ReadinessLevel.DECISION_READY
+
+    if not conflicting_claims:
+        paired_detail = "当前无冲突卖点，无需额外原型记录"
+    elif paired_missing_claims:
+        paired_detail = "缺少完整双条件原型：" + "、".join(sorted(paired_missing_claims))
+    else:
+        paired_detail = "冲突卖点均有同组参与者完成多隔层版与开放空间版记录"
 
     checks = [
         ReadinessCheck(
@@ -212,6 +235,12 @@ def assess_case_readiness(
             "每条卖点去重后有极性样本均需 n≥30",
         ),
         ReadinessCheck(
+            "paired_prototype",
+            "冲突卖点同组双条件原型",
+            CheckStatus.PASS if paired_prototype_complete else CheckStatus.PENDING,
+            paired_detail,
+        ),
+        ReadinessCheck(
             "operator_trial",
             "运营试用确认",
             CheckStatus.PASS if trial_complete else CheckStatus.PENDING,
@@ -243,6 +272,11 @@ def assess_case_readiness(
             "为运营轮次补充该卖点真实评论的 review_id: source_url 引用；"
             "仅写 claim_id 不能证明消费者依据。"
         )
+    if paired_missing_claims:
+        next_actions.append(
+            "对冲突卖点完成同组双条件原型测试：同一参与者分别使用多隔层版与开放空间版，"
+            "逐条件记录装什么、怎么取、哪里麻烦，并保存为 confirmed 轮次。"
+        )
     if not trial_complete:
         next_actions.append("邀请跨境运营按假设完成试用并导出至少 1 轮已确认记录。")
     if level is ReadinessLevel.TRIAL_COMPLETE:
@@ -254,7 +288,7 @@ def assess_case_readiness(
             "真实案例为探索性状态：已有 L1，但归属、复核或样本门禁尚未完成。"
         ),
         ReadinessLevel.DECISION_READY: (
-            "真实案例可决策：L1、溯源、复核与样本门禁通过，尚缺运营试用确认。"
+            "真实案例可决策：L1、溯源、复核与样本门禁通过；尚缺运营试用确认或冲突卖点双条件原型。"
         ),
         ReadinessLevel.TRIAL_COMPLETE: (
             "真实案例与运营试用闭环完成；仍不得外推为总体消费者偏好或市场效果。"

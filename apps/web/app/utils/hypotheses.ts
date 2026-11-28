@@ -79,11 +79,11 @@ export const HYPOTHESES: Hypothesis[] = [
 /** 组级状态与独立判定共用四值，避免「有一条支持」绕过门禁。 */
 export type HypothesisStatus = DecisionState
 
-export const STATUS_META: Record<HypothesisStatus, { label: string; cls: string }> = {
-  supported: { label: "已有有限支持", cls: "status--ok" },
-  refuted: { label: "多数反馈反对", cls: "status--bad" },
-  conflicting: { label: "样本内存在分歧", cls: "status--bad" },
-  insufficient: { label: "证据不足", cls: "status--warn" },
+export const STATUS_META: Record<HypothesisStatus, { label: string; tone: "ok" | "bad" | "warn" }> = {
+  supported: { label: "已有有限支持", tone: "ok" },
+  refuted: { label: "多数反馈反对", tone: "bad" },
+  conflicting: { label: "样本内存在分歧", tone: "bad" },
+  insufficient: { label: "证据不足", tone: "warn" },
 }
 
 export interface HypothesisGroups {

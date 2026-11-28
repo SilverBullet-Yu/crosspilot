@@ -206,7 +206,7 @@ function clearDrafts() {
         <p class="history__body">
           逐条确认立场、卖点归属与相关性，并写下复核说明。草稿按当前快照 `record_sha256` 隔离保存在本机浏览器，旧版本人工决定不会套用到新证据；导出 JSON 后用 `--versioned` 写入新版本，旧快照保留。
         </p>
-        <NuxtLink to="/workbench?scenario=real" class="btn btn--primary">回到证据工作台 →</NuxtLink>
+        <CpButton to="/workbench?scenario=real">回到证据工作台 →</CpButton>
       </section>
 
       <section v-if="!apiConfigured" class="trial" aria-labelledby="review-mode-title">
@@ -245,11 +245,11 @@ function clearDrafts() {
               </label>
             </fieldset>
             <div class="trial__actions">
-              <button type="button" class="btn btn--ghost" :disabled="!storageKey" @click="saveDrafts">保存本机草稿</button>
-              <button type="button" class="btn btn--primary" :disabled="!l1Cards.length || !scope.length || !snapshotSha256" @click="exportReviewDocument">
+              <CpButton variant="ghost" :disabled="!storageKey" @click="saveDrafts">保存本机草稿</CpButton>
+              <CpButton :disabled="!l1Cards.length || !scope.length || !snapshotSha256" @click="exportReviewDocument">
                 导出复核 JSON
-              </button>
-              <button type="button" class="btn btn--ghost" :disabled="!storageKey" @click="clearDrafts">清空本机复核</button>
+              </CpButton>
+              <CpButton variant="ghost" :disabled="!storageKey" @click="clearDrafts">清空本机复核</CpButton>
             </div>
             <p class="review-page__warning">不要填写评论者姓名、邮箱、电话或地址；导入器会再次清洗联系方式。</p>
             <p v-if="feedback" class="trial__feedback" role="status">{{ feedback }}</p>
@@ -276,7 +276,7 @@ function clearDrafts() {
               <span>搜索原文 / 评论 ID / 来源</span>
               <input v-model="searchQuery" type="search" placeholder="输入关键词，支持德语与评论 ID" />
             </label>
-            <button type="button" class="btn btn--ghost btn--sm" @click="clearReviewFilters">清除筛选</button>
+            <CpButton variant="ghost" size="sm" @click="clearReviewFilters">清除筛选</CpButton>
           </div>
           <p class="trial__hint">当前显示 {{ visibleCards.length }} / {{ l1Cards.length }} 条评论。</p>
           <div class="review-page__filters" role="tablist" aria-label="复核状态筛选">
@@ -302,9 +302,9 @@ function clearDrafts() {
               <header class="review-card__head">
                 <div>
                   <span class="review-card__id">{{ card.review_id || "缺少 review_id" }}</span>
-                  <span class="badge" :class="`badge--${card.level}`">{{ card.level }} 一手反馈</span>
-                  <span v-if="card.aspect_terms?.length" class="badge">术语：{{ card.aspect_terms.join("、") }}</span>
-                  <span v-if="decisionFor(card).reviewed" class="badge">已人工复核</span>
+                  <CpBadge :tone="card.level === 'L1' ? 'l1' : card.level === 'L2' ? 'l2' : 'l3'">{{ card.level }} 一手反馈</CpBadge>
+                  <CpBadge v-if="card.aspect_terms?.length">术语：{{ card.aspect_terms.join("、") }}</CpBadge>
+                  <CpBadge v-if="decisionFor(card).reviewed" tone="ok">已人工复核</CpBadge>
                 </div>
                 <a :href="card.source_url" target="_blank" rel="noopener noreferrer">原文出处 ↗</a>
               </header>

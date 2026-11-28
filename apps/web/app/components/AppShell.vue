@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * 应用外壳 —— 左侧工作台导航 + 顶栏（面包屑 / 演示模式徽标 / 用户）。
- * 三页共用（产品概览 / 卖点验证工作台 / 历史验证项目）。
+ * 各页共用（产品概览 / 卖点验证工作台 / 历史验证项目 / L1 人工复核 / UI 组件库）。
  * 插槽：#default 页面主区；#sidebar 页面级侧栏扩展。
  * 图标为内联 SVG 手绘（依赖最小化约束：不引入图标库）；侧栏可折叠为图标栏。
  */
@@ -16,6 +16,7 @@ const NAV = [
   { path: "/workbench", label: "卖点验证工作台", icon: "grid" },
   { path: "/review", label: "L1 人工复核", icon: "review" },
   { path: "/history", label: "历史验证项目", icon: "clock" },
+  { path: "/ui", label: "UI 组件库", icon: "grid" },
 ] as const
 
 const collapsed = ref(false)
@@ -41,6 +42,7 @@ function toggleTheme() {
 }
 const modeLabel = computed(() => {
   if (route.path === "/review") return "L1 复核 · 本机保存"
+  if (route.path === "/ui") return "设计系统 · 组件库"
   if (route.path !== "/workbench") return "演示模式 · Mock 数据"
   return String(route.query.scenario ?? "real") === "real"
     ? "真实快照 · 本地数据"
@@ -151,9 +153,11 @@ const modeLabel = computed(() => {
           <span class="crumbs__page">{{ crumb }}</span>
         </nav>
         <div class="topbar__right">
-          <button
+          <CpButton
             type="button"
-            class="topbar__theme btn btn--ghost btn--sm"
+            variant="ghost"
+            size="sm"
+            class="topbar__theme"
             :aria-label="theme === 'day' ? '切换至夜间皮肤' : '切换至日间皮肤'"
             :title="theme === 'day' ? '切换至夜间皮肤' : '切换至日间皮肤'"
             @click="toggleTheme"
@@ -166,7 +170,7 @@ const modeLabel = computed(() => {
               <path d="M16.8 12.6A7.2 7.2 0 0 1 7.4 3.2a7.2 7.2 0 1 0 9.4 9.4Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" />
             </svg>
             <span>{{ theme === "day" ? "日间" : "夜间" }}</span>
-          </button>
+          </CpButton>
           <span class="modechip"><span class="modechip__dot" aria-hidden="true"></span>{{ modeLabel }}</span>
           <span class="topbar__user" title="演示用户">我</span>
         </div>

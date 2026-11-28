@@ -34,6 +34,14 @@ const classificationLabel = computed(() =>
   props.card.classification_method ? classificationLabels[props.card.classification_method] : "",
 )
 
+const classificationTone = computed(() => {
+  if (props.card.classification_method === "manual") return "manual"
+  if (props.card.classification_method === "rule") return "rule"
+  return "info"
+})
+
+const levelTone = computed(() => props.card.level.toLowerCase() as "l1" | "l2" | "l3")
+
 /** 来源域名（链接文字）；非标准 URL 时原样回退 */
 const host = computed(() => {
   try {
@@ -72,18 +80,18 @@ const provenanceItems = computed(() => {
     <span v-if="card.is_demo_data" class="card__ribbon">演示数据</span>
     <p class="card__excerpt">{{ card.excerpt }}</p>
     <div class="card__meta">
-      <span v-if="card.relevance === 'irrelevant'" class="badge badge--irrelevant">不相关 · 不参与判定</span>
-      <span v-if="classificationLabel" class="badge" :class="`badge--method-${card.classification_method}`">{{ classificationLabel }}</span>
-      <span v-if="card.classification_method === 'manual' && card.annotator_agreement === false" class="badge badge--sizewarn">人工覆盖规则基线</span>
-      <span v-if="card.review_required" class="badge badge--review">建议人工复核</span>
-      <span class="badge badge--level" :class="`badge--${card.level}`" :title="`证据层级 ${card.level}`">
+      <CpBadge v-if="card.relevance === 'irrelevant'" tone="irrelevant">不相关 · 不参与判定</CpBadge>
+      <CpBadge v-if="classificationLabel" :tone="classificationTone">{{ classificationLabel }}</CpBadge>
+      <CpBadge v-if="card.classification_method === 'manual' && card.annotator_agreement === false" tone="warn">人工覆盖规则基线</CpBadge>
+      <CpBadge v-if="card.review_required" tone="review">建议人工复核</CpBadge>
+      <CpBadge :tone="levelTone" :title="`证据层级 ${card.level}`">
         {{ levelLabel[card.level] || card.level }}
-      </span>
-      <span class="badge badge--lang">{{ card.language }}</span>
-      <span class="badge badge--date num">{{ card.published_on }}</span>
-      <span class="badge num" :class="card.sample_size === null ? 'badge--sizewarn' : 'badge--num'">
+      </CpBadge>
+      <CpBadge class="badge--lang">{{ card.language }}</CpBadge>
+      <CpBadge class="badge--date num">{{ card.published_on }}</CpBadge>
+      <CpBadge :tone="card.sample_size === null ? 'warn' : 'neutral'" :class="card.sample_size === null ? undefined : 'badge--num num'">
         {{ card.sample_size === null ? "样本量未知·有偏差风险" : `样本量 n=${card.sample_size}` }}
-      </span>
+      </CpBadge>
       <a
         class="card__source"
         :href="card.source_url"

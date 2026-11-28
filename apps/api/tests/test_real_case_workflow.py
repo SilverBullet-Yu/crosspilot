@@ -13,6 +13,9 @@ from crosspilot_api.services.l1_import import (
     write_snapshot,
 )
 from crosspilot_api.services.validation_round import (
+    PrototypeConditionRecord,
+    PrototypeConditionsRecord,
+    PrototypeObservationRecord,
     ValidationRoundRecord,
     load_validation_rounds_archive_data,
     write_validation_round,
@@ -115,6 +118,24 @@ def test_contract_valid_case_pipeline_reaches_trial_complete(tmp_path: Path) -> 
             nextAction="测试构造：扩大真实样本复测。",
             owner="测试运营角色",
             confirmation="confirmed",
+            prototype=PrototypeObservationRecord(
+                version=2,
+                groupId="G01",
+                participantCode="P01",
+                order="multi_first",
+                conditions=PrototypeConditionsRecord(
+                    multi_compartment=PrototypeConditionRecord(
+                        itemsLoaded="测试构造：多隔层版装载记录。",
+                        retrieval="测试构造：多隔层版取物记录。",
+                        friction="测试构造：多隔层版摩擦点。",
+                    ),
+                    open_space=PrototypeConditionRecord(
+                        itemsLoaded="测试构造：开放空间版装载记录。",
+                        retrieval="测试构造：开放空间版取物记录。",
+                        friction="测试构造：开放空间版摩擦点。",
+                    ),
+                ),
+            ),
             market="de",
             l1SnapshotSha256=snapshot_sha256,
         ),

@@ -13,8 +13,12 @@ export default defineNuxtConfig({
       }],
     },
   },
-  // 手写全局 CSS：不引入任何 UI 组件库（依赖最小化约束）
-  css: ['~/assets/css/main.css'],
+  // 手写全局 CSS：不引入任何第三方 UI 组件库（依赖最小化约束）
+  css: ['~/assets/css/main.css', '~/assets/css/ui.css'],
+  components: [
+    { path: '~/components', pathPrefix: true },
+    { path: '~/components/ui', pathPrefix: false },
+  ],
   runtimeConfig: {
     public: {
       // 默认走本地 fixtures；接入真实 API 时设 NUXT_PUBLIC_API_BASE=http://localhost:8000

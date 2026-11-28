@@ -14,7 +14,7 @@ CrossPilot 帮准备进入德国市场的中国消费品牌，在商品详情页
 - **假设驱动**：支持预置假设和本地自定义假设，每条假设独立判定，不把商品整体情绪冒充卖点结论。
 - **证据分层**：L1 消费者反馈、L2 知乎从业经验、L3 监管/贸易/学术语境分开处理。
 - **可追溯判定**：同立场去重后，按卖点统计样本并进行 Wilson 区间估计，输出缺少有效数据、有限支持、多数反对、样本内分歧四种状态。
-- **下一步行动**：证据不足或存在分歧时，生成访谈问题、同组原型测试和两版待测试文案。
+- **下一步行动**：证据不足或存在分歧时，生成访谈问题、同组双条件原型测试和两版待测试文案。
 - **诚实边界**：演示评论明确标为模拟示例；非随机样本不可直接外推总体，也不声称市场效果。
 
 | 层级 | 证据 | 用途 |
@@ -32,6 +32,18 @@ CrossPilot 帮准备进入德国市场的中国消费品牌，在商品详情页
 | `conflict` | 模拟 L1/L2，展示正反原文、未归属证据与原型测试方向 |
 
 真实 L1 仅接受品牌授权导出或平台书面许可，不从公开页面自动抓取。当前真实案例与运营试用尚未完成。
+
+### 验收口径
+
+```bash
+# 第一阶段：真实案例证据链完成
+.venv/Scripts/python.exe scripts/audit_case.py --query "旅行收纳包" --require-ready --json
+
+# 第二阶段：真实案例 + 运营试用闭环完成
+.venv/Scripts/python.exe scripts/audit_case.py --query "旅行收纳包" --require-trial-complete --json
+```
+
+当前实测为 `blocked`，两条命令均返回非零；取得授权德国 L1、完成复核与样本门禁，并执行冲突卖点同组双条件原型及运营试用后，才可通过对应门禁。
 
 ## 快速使用
 
@@ -57,6 +69,7 @@ bash scripts/dev.sh web
 | 演示场景 | `/workbench?scenario=limited`、`/workbench?scenario=conflict` | 体验模拟证据与验证计划 |
 | L1 人工复核 | `/review` | API 模式下复核授权评论并导出 JSON |
 | 历史验证项目 | `/history` | 回看本地验证轮次、运营记录与 readiness 门禁 |
+| UI 组件库 | `/ui` | 查看设计 tokens、组件状态与新增内容边界 |
 
 如需连接真实后端，另开终端运行：
 
@@ -86,7 +99,7 @@ NUXT_PUBLIC_API_BASE=http://localhost:8000 bash scripts/dev.sh web
 
 ```bash
 bash scripts/check.sh      # ruff + mypy + 后端测试 + 9 个数据源校验
-bash scripts/check_web.sh  # 前端生产构建 + 97 项 SSR 断言
+bash scripts/check_web.sh  # 前端生产构建 + 100 项 SSR 断言
 ```
 
 > 克隆后若数据区校验提示缺少 MARC 主表，属预期：该数据依许可禁再发布，不随仓库分发。

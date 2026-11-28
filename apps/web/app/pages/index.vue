@@ -33,10 +33,10 @@ const SOURCE_LAYERS = [
 
 /** 判定 → 建议动作（与演示说明 8.3 映射一致；三态语义色与工作台同源） */
 const ACTIONS = [
-  { tag: "已有有限支持", cls: "tag--ok", action: "扩大样本复核后，再写入详情页卖点" },
-  { tag: "样本分歧", cls: "tag--bad", action: "先验证冲突维度，不急于修改详情页" },
-  { tag: "缺少有效数据", cls: "tag--warn", action: "启动用户访谈与评论补样" },
-]
+  { tag: "已有有限支持", tone: "ok", action: "扩大样本复核后，再写入详情页卖点" },
+  { tag: "样本分歧", tone: "bad", action: "先验证冲突维度，不急于修改详情页" },
+  { tag: "缺少有效数据", tone: "warn", action: "启动用户访谈与评论补样" },
+] as const
 
 /**
  * 「样本量 → 判定」演示器：滑块跑工作台同款判定公式（decideFromVotes）。
@@ -54,13 +54,13 @@ const demo = computed(() => decideFromVotes(demoK.value, demoN.value - demoK.val
 
 const demoLabel = computed(() => DECISION_LABEL[demo.value.state])
 
-const DEMO_CLS: Record<string, string> = {
-  supported: "tag--ok",
-  conflicting: "tag--bad",
-  refuted: "tag--bad",
-  insufficient: "tag--warn",
+const DEMO_TONE: Record<string, "ok" | "bad" | "warn"> = {
+  supported: "ok",
+  conflicting: "bad",
+  refuted: "bad",
+  insufficient: "warn",
 }
-const demoCls = computed(() => DEMO_CLS[demo.value.state])
+const demoTone = computed(() => DEMO_TONE[demo.value.state])
 
 const demoNote = computed(() => {
   const n = demoN.value
@@ -127,8 +127,8 @@ const FAQS = [
             别把团队共识当成市场答案。CrossPilot 把消费者的原话、来源与样本边界放在同一张桌上，让每个卖点假设都能被验证。
           </p>
           <div class="hero__actions">
-            <NuxtLink to="/workbench" class="btn btn--primary">开始验证 <span aria-hidden="true">→</span></NuxtLink>
-            <NuxtLink to="/workbench?scenario=conflict" class="btn btn--ghost">查看演示案例 ↗</NuxtLink>
+            <CpButton to="/workbench">开始验证 <span aria-hidden="true">→</span></CpButton>
+            <CpButton to="/workbench?scenario=conflict" variant="ghost">查看演示案例 ↗</CpButton>
           </div>
           <p class="hero__note">
             <span class="dot" aria-hidden="true"></span>
@@ -146,7 +146,7 @@ const FAQS = [
                 </svg>
                 一次卖点验证，如何发生
               </span>
-              <span class="tag tag--demo">模拟示例</span>
+              <CpTag tone="demo">模拟示例</CpTag>
             </header>
             <div class="herocard__body">
               <p class="herocard__eyebrow">企业卖点假设</p>
@@ -167,7 +167,7 @@ const FAQS = [
               </div>
             </div>
             <div class="herocard__verdict">
-              <span class="tag tag--demo">⇄ 样本分歧</span>
+              <CpTag tone="demo">⇄ 样本分歧</CpTag>
               <p class="herocard__verdict-text">分区需求存在差异，先验证收纳习惯。</p>
               <NuxtLink to="/workbench?scenario=conflict" class="herocard__link">查看完整证据链 →</NuxtLink>
             </div>
@@ -216,7 +216,7 @@ const FAQS = [
           <p class="chapter__no num">04 / 判定口径</p>
           <div>
             <h2 class="method__title">判定不是拍脑袋，证据必须过门禁。</h2>
-            <span class="tag tag--demo">模拟示例 · 公式为产品真实口径</span>
+            <CpTag tone="demo">模拟示例 · 公式为产品真实口径</CpTag>
             <p class="method__sub">拖动滑块，看样本量与支持票数如何改变判定——演示器跑的就是工作台使用的 Wilson 95% 区间与门禁公式。</p>
           </div>
         </header>
@@ -254,7 +254,7 @@ const FAQS = [
 
           <div class="calc__out">
             <div class="calc__verdict">
-              <span class="tag" :class="demoCls">{{ demoLabel }}</span>
+              <CpTag :tone="demoTone">{{ demoLabel }}</CpTag>
               <span class="calc__verdict-label">{{ demoLabel }}</span>
             </div>
             <IntervalGauge
@@ -285,7 +285,7 @@ const FAQS = [
           <p class="cta__card-title">拿到验证结果，直接转成下一步行动</p>
           <div class="cta__rows">
             <div v-for="a in ACTIONS" :key="a.tag" class="cta__row">
-              <span class="tag" :class="a.cls">{{ a.tag }}</span>
+              <CpTag :tone="a.tone">{{ a.tag }}</CpTag>
               <span>{{ a.action }}</span>
             </div>
           </div>
