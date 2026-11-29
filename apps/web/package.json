@@ -11,6 +11,10 @@
     "generate": "nuxt generate",
     "preview": "nuxt preview",
     "typecheck": "vue-tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui",
     "postinstall": "nuxt prepare"
   },
   "dependencies": {
@@ -18,7 +22,9 @@
     "vue": "^3.5.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.1",
     "typescript": "^5.6.0",
+    "vitest": "^5.1.2",
     "vue-tsc": "^3.3.14"
   }
 }

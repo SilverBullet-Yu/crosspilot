@@ -17,6 +17,8 @@ node_modules/
 .nuxt/
 .output/
 dist/
+test-results/
+playwright-report/
 
 # 数据：快照入库，原始大文件不入库
 data/snapshots/*.parquet

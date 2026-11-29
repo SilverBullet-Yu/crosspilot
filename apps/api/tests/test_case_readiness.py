@@ -5,7 +5,7 @@ import json
 import subprocess
 import sys
 from dataclasses import replace
-from datetime import date
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -33,7 +33,7 @@ from crosspilot_api.services.validation_round import (
 )
 
 SCOPE = ("internal_product_validation",)
-AUTH_REVIEW = ("a" * 64, "项目负责人", "2026-11-29")
+AUTH_REVIEW = ("a" * 64, "项目负责人", (datetime.now(UTC).date() - timedelta(days=1)).isoformat())
 
 
 def _card(
@@ -171,6 +171,22 @@ def test_missing_authorization_review_blocks_real_case() -> None:
     assert result.level is ReadinessLevel.BLOCKED
     assert result.authorization_review_complete is False
     assert any("授权证据 SHA-256" in action for action in result.next_actions)
+
+
+def test_future_authorization_review_blocks_real_case() -> None:
+    cards = [_card(index) for index in range(30)]
+    result = assess_case_readiness(
+        query="旅行收纳包",
+        market="de",
+        cards=cards,
+        claim_decisions=decide_by_claim(cards, ("capacity",)),
+        rounds=[],
+        authorization_evidence_sha256=AUTH_REVIEW[0],
+        authorization_reviewed_by=AUTH_REVIEW[1],
+        authorization_reviewed_at=(date.today() + timedelta(days=1)).isoformat(),
+    )
+    assert result.level is ReadinessLevel.BLOCKED
+    assert result.authorization_review_complete is False
 
 
 def test_no_real_l1_is_blocked() -> None:

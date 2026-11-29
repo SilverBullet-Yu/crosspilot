@@ -75,6 +75,33 @@ def _l1_batch(k_support: int, k_oppose: int, k_insufficient: int = 0) -> list[Ev
 
 
 class TestDecisionStates:
+    @pytest.mark.parametrize(
+        ("support", "oppose", "insufficient", "expected_state", "expected_gate"),
+        [
+            (29, 0, 0, DecisionState.INSUFFICIENT, GateStatus.BELOW_MINIMUM),
+            (30, 0, 0, DecisionState.SUPPORTED, GateStatus.PASS),
+            (21, 9, 0, DecisionState.SUPPORTED, GateStatus.PASS),
+            (20, 10, 0, DecisionState.CONFLICTING, GateStatus.PASS),
+            (15, 15, 0, DecisionState.CONFLICTING, GateStatus.PASS),
+            (0, 30, 0, DecisionState.REFUTED, GateStatus.PASS),
+            (0, 0, 40, DecisionState.INSUFFICIENT, GateStatus.NO_POLARIZED),
+        ],
+    )
+    def test_decision_boundary_matrix(
+        self,
+        support: int,
+        oppose: int,
+        insufficient: int,
+        expected_state: DecisionState,
+        expected_gate: GateStatus,
+    ) -> None:
+        decision = decide(_l1_batch(support, oppose, insufficient))
+
+        assert decision.state is expected_state
+        assert decision.gate_status is expected_gate
+        assert decision.n_polarized == support + oppose
+        assert decision.n_insufficient == insufficient
+
     def test_no_l1_is_insufficient(self) -> None:
         """硬约束 1：仅 L2/L3 → gate=no_l1（无论数量多少）。"""
         cards = [_card(Stance.SUPPORT, EvidenceLevel.L3) for _ in range(100)]
@@ -210,6 +237,14 @@ class TestHardConstraintOne:
         assert decision.n_insufficient == 10
         assert decision.state is DecisionState.SUPPORTED  # 21:9 判定不受影响
 
+    def test_irrelevant_cards_do_not_enter_decision(self) -> None:
+        cards = _l1_batch(21, 9) + [
+            replace(_card(Stance.SUPPORT), relevance="irrelevant")
+        ]
+        decision = decide(cards)
+        assert decision.n_polarized == 30
+        assert decision.state is DecisionState.SUPPORTED
+
 
 class TestTraceability:
     def test_decision_carries_audit_data(self) -> None:
@@ -268,7 +303,7 @@ class TestClaimDecisions:
         assert decision.state is DecisionState.INSUFFICIENT
         assert decision.gate_status is GateStatus.NO_L1
 
-    @pytest.mark.parametrize("sample_size", [-1, 1.5, True])
+    @pytest.mark.parametrize("sample_size", [-1, 1.5, True, "30"])
     def test_invalid_sample_size_is_rejected(self, sample_size: object) -> None:
         with pytest.raises(ValueError, match="sample_size"):
             replace(_card(Stance.SUPPORT), sample_size=sample_size)  # type: ignore[arg-type]

@@ -73,7 +73,7 @@ const modeLabel = computed(() => {
 <template>
   <div class="shell" :class="{ 'shell--collapsed': collapsed, 'shell--workbench': route.path === '/workbench' }">
     <aside class="sidebar">
-      <NuxtLink to="/" class="side__logo" aria-label="CrossPilot 2.0 产品概览">
+      <NuxtLink to="/" class="side__logo" title="产品概览">
         <svg class="side__logomark" viewBox="0 0 24 24" aria-hidden="true">
           <circle cx="12" cy="12" r="10" fill="var(--accent)" />
           <path d="M15.8 8.2 10.6 10.6 8.2 15.8 13.4 13.4Z" fill="var(--accent-ink)" />
@@ -178,7 +178,7 @@ const modeLabel = computed(() => {
             variant="ghost"
             size="sm"
             class="topbar__theme"
-            :aria-label="theme === 'day' ? '切换至夜间皮肤' : '切换至日间皮肤'"
+            :aria-label="theme === 'day' ? '日间，切换至夜间皮肤' : '夜间，切换至日间皮肤'"
             :title="theme === 'day' ? '切换至夜间皮肤' : '切换至日间皮肤'"
             @click="toggleTheme"
           >

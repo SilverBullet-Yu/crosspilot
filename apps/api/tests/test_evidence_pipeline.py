@@ -397,10 +397,10 @@ def test_real_endpoint_empty_query_and_zero_hit() -> None:
             assert body["questions"]  # 缺少有效数据也必须给出待验证问题
 
 
-def test_real_endpoint_rejects_overlong_query() -> None:
+def test_real_endpoint_query_length_boundary() -> None:
     with TestClient(app) as client:
-        response = client.get("/api/evidence", params={"query": "x" * 101})
-    assert response.status_code == 422
+        assert client.get("/api/evidence", params={"query": "x" * 100}).status_code == 200
+        assert client.get("/api/evidence", params={"query": "x" * 101}).status_code == 422
 
 
 def test_demo_conflict_scenario() -> None:

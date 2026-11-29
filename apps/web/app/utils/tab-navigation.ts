@@ -17,6 +17,7 @@ export function nextTabIndex(
 
   for (let step = 0; step < items.length; step += 1) {
     const index = (candidate + step) % items.length
+    if (key !== "Home" && key !== "End" && index === current) continue
     if (!items[index]?.disabled) return index
   }
   return null

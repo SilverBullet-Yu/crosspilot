@@ -8,6 +8,13 @@ bash scripts/check.sh
 
 # 前端：vue-tsc、生产构建与 SSR 冒烟
 bash scripts/check_web.sh
+
+# 前端纯函数单测
+cd apps/web && npm test
+
+# 浏览器 E2E（首次运行先安装 Chromium）
+npx playwright install chromium
+npm run test:e2e
 ```
 
 本地 `check.sh` 执行严格数据校验。公开仓库 CI 使用 `validate_sources.py --public` 与 `validate_quality.py --public`，明确跳过按许可不分发的 MARC 主表和未分发 raw，其余结构、覆盖与质量校验照常执行。
