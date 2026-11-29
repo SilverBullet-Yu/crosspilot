@@ -45,14 +45,14 @@ CrossPilot 2.0 当前是一个**面向黑客松演示与评估方法验证的可
 | 核对项 | 实际结果 |
 |---|---|
 | 后端静态检查 | Ruff 通过；mypy strict 通过（27 个源文件） |
-| 后端测试 | **389 passed**；1 条 Starlette TestClient / httpx 弃用警告，不影响测试通过 |
+| 后端测试 | **441 passed**；1 条 Starlette TestClient / httpx 弃用警告，不影响测试通过 |
 | 数据源结构校验 | 9 个已入库来源全部通过 |
 | 数据源时间覆盖校验 | 通过；GDELT 被明确标为 `SPARSE`，不是完整覆盖 |
 | 前端生产构建 | Nuxt 4.6.4 / Vue 3.5.46 构建通过 |
-| 前端 SSR 冒烟 | **100/100** 断言通过，覆盖产品概览、工作台三个场景、历史页 readiness 门禁、L1 复核页、UI 组件库与导入模板 |
+| 前端 SSR 冒烟 | **102/102** 断言通过，覆盖产品概览、工作台三个场景、历史页 readiness 门禁、L1 复核页、UI 组件库与导入模板 |
 | 真实案例门禁实测 | `audit_case.py --query "旅行收纳包" --json` 返回 **blocked**：尚无授权德国 L1 |
 | 仓库托管 | public 仓库 <https://github.com/SilverBullet-Yu/crosspilot>，`main` 已推送，CI 首跑 success |
-| 交接文档一致性 | 已同步：`../../status/STATUS.md` 与本 PRD 均为 **389** 测试、**100** 前端断言 |
+| 交接文档一致性 | 已同步：`../../status/STATUS.md` 与本 PRD 均为 **441** 测试、**102** 前端断言 |
 
 ---
 
@@ -336,7 +336,7 @@ CrossPilot 2.0 当前是一个**面向黑客松演示与评估方法验证的可
 **目标：** 让规则基线的待复核评论进入可执行的人工修正流程。
 
 - 仅 API 模式加载真实授权 L1，fixtures 模式明确不伪造复核卡；
-- 逐条修改立场、卖点归属、相关性，并填写复核说明；草稿按 query 保存到本机浏览器；
+- 逐条修改立场、卖点归属、相关性，并填写复核说明；草稿按 L1 快照版本保存到本机浏览器，避免新版本证据继承旧人工立场；
 - 授权范围从 L1 快照经 API 原样带入，复核页禁止修改或扩大，导出 JSON 不得新增未授权用途；
 - 导出 JSON 保留原文、原始 ID、来源、授权范围、人工立场与 `source_snapshot_sha256`，`--versioned` 可保留旧快照并加载最新已验证版本；本机草稿按 `l1_snapshot_sha256` 隔离，损坏最新版本不静默回退；
 - 已复核但缺说明、非法归属、不相关评论携带立场/归属、缺少内部验证授权范围均拒绝导出；
@@ -501,9 +501,11 @@ CrossPilot 2.0 当前是一个**面向黑客松演示与评估方法验证的可
 - HTTP 客户端：httpx；
 - 数据读取：本地 CSV / JSON 快照；
 - 共享契约：`packages/contracts/evidence-card.schema.json`；
+- 依赖复现：`apps/api/requirements.lock` 固定跨平台版本与 SHA-256；bootstrap/CI 使用 `--require-hashes` 并执行 `pip check`；
+- 共享契约：`packages/contracts/evidence-card.schema.json` + `data/contracts/manifest.json` 规范指纹与安全不变量门禁；
 - 测试：pytest、Ruff、mypy strict；
-- 前端验证：生产构建 + SSR 内容断言；
-- CI：GitHub Actions 对后端执行 Ruff、mypy 和 pytest。
+- 前端验证：vue-tsc + 生产构建 + SSR 内容断言；
+- CI：后端执行锁定依赖安装、Ruff、mypy、pytest、Schema 指纹和公开数据模式结构/覆盖/质量校验；前端执行 vue-tsc、fixtures 漂移、生产构建与 SSR。
 
 ### 10.2 当前未使用的基础设施
 
@@ -644,12 +646,12 @@ n_l1 = 0
 
 - Ruff：通过；
 - mypy strict：通过；
-- pytest：389 项通过；
+- pytest：441 项通过；
 - 9 个数据源结构校验：通过；
 - 时间覆盖校验：通过，GDELT 标记 SPARSE；
 - 数据区质量校验：通过；
 - Nuxt 生产构建：通过；
-- 前端 SSR 冒烟：100/100 通过。
+- 前端 SSR 冒烟：102/102 通过。
 
 ### 13.2 测试覆盖的关键规则
 
@@ -829,7 +831,7 @@ n_l1 = 0
 | 无持久化 | 无法支持真实团队工作流 | P1 数据模型、历史、回填、导出 |
 | 无账号与项目隔离 | 无法处理企业敏感资料 | 商业化前完成权限、审计与数据保留设计 |
 | 文档数量口径漂移 | 对外数据声明不一致 | 区分 67,565 / 66,332 / 42,273 三种统计口径 |
-| 交接页测试数过时 | 评审对完成度误判 | 已同步：STATUS 与本 PRD 均为 389 测试、100 前端断言 |
+| 交接页测试数过时 | 评审对完成度误判 | 已同步：STATUS 与本 PRD 均为 441 测试、102 前端断言 |
 
 ---
 
@@ -855,8 +857,8 @@ n_l1 = 0
 
 满足以下条件，可以认为当前黑客松演示版本交付完成：
 
-- 后端 389 项测试及数据区六道校验通过；
-- 前端生产构建和 100 项 SSR 断言通过；
+- 后端 441 项测试及数据区六道校验通过；
+- 前端 vue-tsc、生产构建和 102 项 SSR 断言通过；
 - 产品概览、工作台三场景、历史页本地轮次/运营总结与 readiness 门禁可访问；
 - `real` 场景明确显示德国 L1 不足，readiness 返回 `blocked`；
 - `conflict` 和 `limited` 场景明确显示演示数据；

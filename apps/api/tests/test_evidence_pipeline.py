@@ -6,9 +6,9 @@
 from __future__ import annotations
 
 import csv
+import re
 from datetime import date, datetime
 from typing import Any
-from xml.etree import ElementTree
 
 import pytest
 from fastapi.testclient import TestClient
@@ -65,14 +65,6 @@ CARD_ALLOWED = set(CARD_REQUIRED) | {
 }
 OFFICIAL_URL_PREFIX = "https://ec.europa.eu/safety-gate-alerts/screen/webReport/alertDetail/"
 
-#: raw/ 原始 XML 不入库（.gitignore 策略，凭 provenance.csv 的 SHA-256 与 URL 复现）。
-#: 在位时 L3 卡 source_url 取官方 <reference> 深链；缺失（fresh clone）时走服务
-#: docstring 声明的降级 URL（契约由 test_source_url_prefers_official_reference_and_
-#: fallback_is_declared 独立覆盖，两种形态均为官方域内链接）。
-_SAFETY_GATE_RAW_AVAILABLE = (
-    REPO_ROOT / "data" / "sources" / "eu_safety_gate" / "raw"
-).is_dir()
-
 
 def assert_card_matches_schema(card: dict[str, Any]) -> None:
     """手写校验 evidence-card.schema.json：六必现字段 + 枚举 + additionalProperties=false。"""
@@ -82,7 +74,9 @@ def assert_card_matches_schema(card: dict[str, Any]) -> None:
     assert set(card) <= CARD_ALLOWED, f"出现 schema 之外的键: {set(card) - CARD_ALLOWED}"
     assert card["level"] in {"L1", "L2", "L3"}
     assert card["stance"] in {"support", "oppose", "insufficient"}
-    assert card["sample_size"] is None or isinstance(card["sample_size"], int)
+    assert card["sample_size"] is None or (
+        isinstance(card["sample_size"], int) and card["sample_size"] >= 0
+    )
     assert isinstance(card["is_demo_data"], bool)
     method = card.get("classification_method")
     assert method in {None, "rule", "manual", "llm", "ensemble"}
@@ -179,12 +173,7 @@ def test_search_hits_case_insensitive() -> None:
         assert card.stance is Stance.INSUFFICIENT  # L3 卡 stance 恒为 insufficient
         assert card.sample_size == 1
         assert card.is_demo_data is False
-        if _SAFETY_GATE_RAW_AVAILABLE:
-            # 本地 raw 在位：URL 逐字取自 raw XML 官方 <reference> 字段
-            assert card.source_url.startswith(OFFICIAL_URL_PREFIX)
-        else:
-            # fresh clone（raw 策略性不入库）：降级 URL 仍为官方域内链接
-            assert card.source_url.startswith("https://ec.europa.eu/")
+        assert card.source_url.startswith(OFFICIAL_URL_PREFIX)
 
 
 def test_search_other_keywords() -> None:
@@ -219,13 +208,40 @@ def test_published_on_matches_csv_row() -> None:
         assert date(2020, 12, 31) < rec.card.published_on < date(2027, 1, 1)
 
 
-def test_source_url_prefers_official_reference_and_fallback_is_declared() -> None:
-    # 官方 <reference> 字段优先，逐字采用
-    assert resolve_source_url("X", {"X": "https://example.gov/x"}) == "https://example.gov/x"
-    # 降级 URL：仅在 raw/ 缺失时占位，格式未经验证（如实声明于服务 docstring）
-    assert resolve_source_url("A12/00003/21", {}) == (
-        "https://ec.europa.eu/safety-gate-alerts/public/web-notification/A12%2F00003%2F21"
-    )
+def test_source_url_requires_persisted_official_reference() -> None:
+    url = OFFICIAL_URL_PREFIX + "10118675"
+    assert resolve_source_url("X", url) == url
+
+
+@pytest.mark.parametrize(
+    "source_url",
+    [
+        None,
+        "",
+        " https://ec.europa.eu/safety-gate-alerts/screen/webReport/alertDetail/1",
+        "https://example.com/unverified",
+        "https://ec.europa.eu/safety-gate-alerts/public/web-notification/A12%2F00003%2F21",
+        OFFICIAL_URL_PREFIX,
+        OFFICIAL_URL_PREFIX + "12 345",
+        OFFICIAL_URL_PREFIX + "12\n345",
+        OFFICIAL_URL_PREFIX + "../12345",
+        OFFICIAL_URL_PREFIX + "12345?x=1",
+    ],
+)
+def test_source_url_fails_closed_without_verified_official_reference(
+    source_url: str | None,
+) -> None:
+    with pytest.raises(ValueError, match="source_url"):
+        resolve_source_url("A12/00003/21", source_url)
+
+
+def test_every_csv_row_has_persisted_official_source_url() -> None:
+    with CSV_PATH.open(encoding="utf-8-sig", newline="") as handle:
+        rows = list(csv.DictReader(handle))
+    assert len(rows) == 3255
+    pattern = re.escape(OFFICIAL_URL_PREFIX) + r"[0-9]+"
+    assert all(re.fullmatch(pattern, row["source_url"]) for row in rows)
+    assert len({row["source_url"] for row in rows}) == len(rows)
 
 
 def test_every_real_card_matches_evidence_card_schema() -> None:
@@ -336,6 +352,38 @@ def test_real_envelope_never_pools_multiple_or_unassigned_claims(
     assert body["decision"]["n_l1"] == 0
     assert "多个卖点或未归属评论" in body["decision"]["power_note"]
     assert all(item["n_l1"] < 30 for item in body["claim_decisions"])
+
+
+def test_real_endpoint_rejects_card_count_over_ssr_limit(monkeypatch: pytest.MonkeyPatch) -> None:
+    card = EvidenceCard(
+        excerpt="Sehr gut und praktisch.",
+        source_url="https://example.com/reviews/limit",
+        language="de",
+        published_on=date(2026, 11, 1),
+        level=EvidenceLevel.L1,
+        sample_size=1,
+        stance=Stance.SUPPORT,
+        is_demo_data=False,
+        claim_id="capacity",
+        review_id="review-limit",
+        market="de",
+        source_id="brand-export",
+        authorization="品牌授权导出",
+        authorization_ref="brand-2026",
+    )
+    monkeypatch.setattr(
+        "crosspilot_api.routers.evidence.load_l1_snapshot_data",
+        lambda query: L1SnapshotData([card], ("internal_product_validation",)),
+    )
+    monkeypatch.setattr(
+        "crosspilot_api.routers.evidence.search_safety_gate_multi", lambda terms: []
+    )
+    monkeypatch.setattr("crosspilot_api.routers.evidence._collect_l2", lambda query: ([], None))
+    monkeypatch.setattr("crosspilot_api.routers.evidence.MAX_SSR_CARDS", 0)
+    with TestClient(app) as client:
+        response = client.get("/api/evidence", params={"query": "旅行收纳包"})
+    assert response.status_code == 413
+    assert "SSR 上限" in response.json()["detail"]
 
 
 def test_real_endpoint_empty_query_and_zero_hit() -> None:
@@ -478,15 +526,15 @@ def test_warm_cache_swallows_data_errors_not_only_oserror(
     """启动期预热必须吞掉整条构建链路的失败，而不只是 OSError。
 
     回归用例：warm_cache 原先只捕 OSError，而 parse_publication_date 抛
-    ValueError、raw XML 损坏抛 ElementTree.ParseError、EvidenceCard 六字段
-    校验也抛 ValueError——这些会穿透 lifespan 让服务启动直接崩溃。
+    ValueError、EvidenceCard 六字段校验也抛 ValueError——这些会穿透 lifespan
+    让服务启动直接崩溃。
     """
     import crosspilot_api.services.safety_gate_retrieval as sg
 
     for exc in (
         OSError("主表缺失"),
         ValueError("publication_date 非 DD/MM/YYYY"),
-        ElementTree.ParseError("raw XML 损坏"),
+        ValueError("官方 source_url 缺失"),
     ):
         monkeypatch.setattr(sg, "_snapshot", None)
 

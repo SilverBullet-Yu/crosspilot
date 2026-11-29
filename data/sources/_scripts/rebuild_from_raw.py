@@ -214,15 +214,21 @@ def rebuild_safety_gate() -> int:
 
     rows: list[list[object]] = []
     used: list[Path] = [index_file]
+    failures: list[str] = []
     for f in sorted(raw.glob("report_*.xml")):
         rid = f.stem.replace("report_", "")
         pub, ref = by_id.get(rid, ("", rid))
         try:
             rows.extend(parse_report(f.read_bytes(), ref, pub))
         except Exception as exc:  # noqa: BLE001
+            failures.append(f"{f.name}: {type(exc).__name__}: {exc}")
             print(f"  [!] 解析失败 {f.name}: {type(exc).__name__}")
             continue
         used.append(f)
+
+    if failures or not rows:
+        print(f"[safety_gate] 原始响应损坏或无有效记录，拒绝发布主表：{failures[:3]}")
+        return -1
 
     # 同一 case 可能在多期周报重复出现，按 case_number 去重，保留最早一期
     seen: set[str] = set()
@@ -239,7 +245,7 @@ def rebuild_safety_gate() -> int:
               ["case_number", "report_reference", "publication_date", "category",
                "product", "product_name", "brand", "barcode", "risk_type",
                "risk_level", "danger", "measures", "notifying_country",
-               "country_of_origin", "de_relation"],
+               "country_of_origin", "de_relation", "source_url"],
               deduped)
     raw_provenance(out, "eu_safety_gate", used)
     reports_fetched = len(used) - 1

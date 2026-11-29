@@ -176,33 +176,56 @@ function normalizeDecisionState(value: unknown, fallback: DecisionState = "insuf
     : fallback
 }
 
+function isCount(value: number): boolean {
+  return Number.isSafeInteger(value) && value >= 0
+}
+
 function normalizeDecision(raw: unknown): DecisionSummary | null {
   if (typeof raw !== "object" || raw === null) return null
   const value = raw as Record<string, unknown>
   const interval = (input: unknown): DecisionInterval | null => {
-    if (typeof input !== "object" || input === null) return null
+    if (input === null) return null
+    if (typeof input !== "object" || input === null) throw new Error("interval must be object or null")
     const item = input as Record<string, unknown>
     const lo = Number(item.lo)
     const hi = Number(item.hi)
     const n = Number(item.n)
-    if (![lo, hi, n].every(Number.isFinite)) return null
+    if (![lo, hi].every((part) => Number.isFinite(part) && part >= 0 && part <= 1) || !isCount(n)) {
+      throw new Error("invalid interval")
+    }
+    if (lo > hi) throw new Error("invalid interval bounds")
     return { lo, hi, n }
   }
+  const count = (key: string): number => {
+    const rawCount = value[key]
+    if (typeof rawCount !== "number" || !isCount(rawCount)) throw new Error(`invalid ${key}`)
+    return rawCount
+  }
   return {
-    state: normalizeDecisionState(value.state),
+    state: normalizeDecisionState(value.state, "insufficient"),
     gate_status: typeof value.gate_status === "string" ? value.gate_status : "",
     support_interval: interval(value.support_interval),
     oppose_interval: interval(value.oppose_interval),
-    n_total: Number(value.n_total ?? 0),
-    n_l1: Number(value.n_l1 ?? 0),
-    n_polarized: Number(value.n_polarized ?? 0),
-    n_insufficient: Number(value.n_insufficient ?? 0),
-    dedup_clusters: Number(value.dedup_clusters ?? 0),
-    dedup_duplicated: Number(value.dedup_duplicated ?? 0),
+    n_total: count("n_total"),
+    n_l1: count("n_l1"),
+    n_polarized: count("n_polarized"),
+    n_insufficient: count("n_insufficient"),
+    dedup_clusters: count("dedup_clusters"),
+    dedup_duplicated: count("dedup_duplicated"),
     power_note: typeof value.power_note === "string" ? value.power_note : "",
     inference_note:
       typeof value.inference_note === "string" ? value.inference_note : DEFAULT_INFERENCE_NOTE,
   }
+}
+
+function matchesDerivedDecision(summary: DecisionSummary, cards: ValidEvidenceCard[]): boolean {
+  const l1 = cards.filter((card) => card.level === "L1")
+  const canonical = l1.filter((card) => card.dedup?.is_canonical !== false)
+  const polarized = canonical.filter((card) => card.stance === "support" || card.stance === "oppose")
+  return summary.state === fallbackDecision(cards) &&
+    summary.n_total === cards.length &&
+    summary.n_l1 === l1.length &&
+    summary.n_polarized === polarized.length
 }
 
 function normalizeComparison(raw: unknown): CrossSourceComparison | null {
@@ -273,18 +296,29 @@ export function normalizeEnvelope(raw: unknown, dataSource: string): EvidenceEnv
   const hasRealL1 = main.cards.some((card) => card.level === "L1" && !card.is_demo_data)
   const hasDemoL1 = main.cards.some((card) => card.level === "L1" && card.is_demo_data)
   const decisionsTrusted = !hasInvalidL1 && !(hasRealL1 && hasDemoL1)
-  const stance = decisionsTrusted
-    ? normalizeDecisionState(obj.stance, fallbackDecision(main.cards))
-    : fallbackDecision(main.cards)
-  const decision = decisionsTrusted ? normalizeDecision(obj.decision) : null
+  const stance = fallbackDecision(main.cards)
+  let decision: DecisionSummary | null = null
+  if (decisionsTrusted) {
+    try {
+      const candidate = normalizeDecision(obj.decision)
+      decision = candidate && matchesDerivedDecision(candidate, main.cards) ? candidate : null
+    } catch {
+      decision = null
+    }
+  }
   const claimDecisions: ClaimDecisionSummary[] = decisionsTrusted && Array.isArray(obj.claim_decisions)
     ? obj.claim_decisions.flatMap((item) => {
         if (typeof item !== "object" || item === null) return []
         const claimId = (item as Record<string, unknown>).claim_id
-        const summary = normalizeDecision(item)
-        return summary && typeof claimId === "string" && claimId
-          ? [{ ...summary, claim_id: claimId }]
-          : []
+        try {
+          const summary = normalizeDecision(item)
+          const claimCards = main.cards.filter((card) => card.claim_id === claimId && card.relevance === "relevant")
+          return summary && typeof claimId === "string" && claimId && matchesDerivedDecision(summary, claimCards)
+            ? [{ ...summary, claim_id: claimId }]
+            : []
+        } catch {
+          return []
+        }
       })
     : []
   const comparisons: CrossSourceComparison[] = Array.isArray(obj.comparisons)

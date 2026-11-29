@@ -1333,6 +1333,6 @@
       "question": "（跨来源待验证）「低价是核心购买理由」当前消费者样本支持 4 条、反对 1 条，但尚未过样本门禁；L2 有 1 条从业经验。请先补样，并按使用场景核对两类来源，不把从业经验当作消费者偏好证据。"
     }
   ],
-  "fixture_note": "由 scripts/gen_web_fixtures.py 从后端真实路由同源生成，勿手改；改 demo 数据或判定管道后重跑。",
+  "fixture_note": "由 scripts/gen_web_fixtures.py 从后端真实路由同源生成，勿手改；改 demo 数据或判定管道后重跑。 demo_dataset_sha256=0d94ddeb0d1246b2991c823fcbc55b56289e23dfec7443ddcac6543eb0c19abd",
   "fixture_generated_at": "2026-11-28T17:59:37Z"
 }

@@ -1,4 +1,4 @@
-"""GERestaurant 基准语料入库（BENCHMARK，CC-BY-4.0，德语 ABSA 标注）。
+"""GERestaurant 基准语料入库（BENCHMARK，许可待确认，德语 ABSA 标注）。
 
 发布渠道实测（2026-11-21，ADR-0003 第 4 条：可达性是环境相关事实）：
 - 上游仓库 NilsHellwig/GERestaurant 本身**不携带标注数据**：baseline/load_dataset.py
@@ -216,7 +216,7 @@ def main() -> int:
     write_manifest(OUT, {
         "source": "gerestaurant",
         "tier": "benchmark",
-        "license": "CC-BY-4.0",
+        "license": "CC-BY-4.0（上游 LICENSE 待确认）",
         "requires_credential": False,
         "corpus_type": "benchmark",
         "time_coverage_applicable": False,
@@ -250,8 +250,8 @@ def main() -> int:
         "pii_scrubbed": ["email", "phone"],
         "pii_scrub_scope": "主表 text 列；raw/ 保留原文（不入库）",
         "license_note": (
-            "上游仓库无 LICENSE 文件；CC-BY-4.0 依 REGISTRY 既有登记与底层"
-            "Google Maps 评论内容的 CC BY 4.0 条款，商用须署名（引用论文）"),
+            "上游仓库无 LICENSE 文件；CC-BY-4.0 仅为既有登记与底层 Google Maps "
+            "评论条款的推定，正式商用前须向作者确认，当前按不可商用保守处理"),
         "domain_caveat": "餐厅域，不可外推为商品域；只作基线评测，不进证据卡",
     })
     print(f"[gerestaurant] 主表 {OUT / MAIN_TABLE}：{stats['rows']} 行；"

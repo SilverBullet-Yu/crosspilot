@@ -230,7 +230,7 @@ export function validateEvidenceCard(raw: unknown): CardValidation {
   }
 
   // 带默认值的两个可选字段：缺失时按 schema/领域模型默认值处理
-  const stance = rawObj.stance ?? "insufficient"
+  const stance = rawObj.stance === undefined ? "insufficient" : rawObj.stance
   if (stance !== "support" && stance !== "oppose" && stance !== "insufficient") {
     return {
       ok: false,

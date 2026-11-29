@@ -19,11 +19,11 @@ const COMPARISON_STATUS_LABELS: Record<CrossSourceComparison["status"], string> 
 
 type AdviceSection = "questions" | "interview" | "prototype" | "ab"
 const activeSection = ref<AdviceSection>("questions")
-const sections: Array<{ id: AdviceSection; label: string; panelId: string }> = [
-  { id: "questions", label: "待验证问题", panelId: "qcol-panel-questions" },
-  { id: "interview", label: "访谈", panelId: "qcol-panel-interview" },
-  { id: "prototype", label: "原型测试", panelId: "qcol-panel-prototype" },
-  { id: "ab", label: "A/B", panelId: "qcol-panel-ab" },
+const sections: Array<{ value: AdviceSection; label: string; panelId: string }> = [
+  { value: "questions", label: "待验证问题", panelId: "qcol-panel-questions" },
+  { value: "interview", label: "访谈", panelId: "qcol-panel-interview" },
+  { value: "prototype", label: "原型测试", panelId: "qcol-panel-prototype" },
+  { value: "ab", label: "A/B", panelId: "qcol-panel-ab" },
 ]
 
 interface SourcePart {

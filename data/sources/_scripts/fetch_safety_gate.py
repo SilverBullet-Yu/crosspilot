@@ -94,6 +94,7 @@ def parse_report(body: bytes, ref: str, pub: str) -> list[list[object]]:
             scrub(get("danger"))[:600], scrub(get("measures"))[:400],
             notifying, origin,
             "notifying" if notifying == "Germany" else ("origin" if origin == "Germany" else "mentioned"),
+            get("reference"),
         ])
     return rows
 
@@ -132,7 +133,7 @@ def main() -> int:
               ["case_number", "report_reference", "publication_date", "category",
                "product", "product_name", "brand", "barcode", "risk_type",
                "risk_level", "danger", "measures", "notifying_country",
-               "country_of_origin", "de_relation"],
+               "country_of_origin", "de_relation", "source_url"],
               rows)
     prov.write()
     write_manifest(OUT, {

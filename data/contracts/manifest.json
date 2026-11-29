@@ -1,0 +1,45 @@
+{
+  "manifest_version": 1,
+  "source": "packages/contracts/evidence-card.schema.json",
+  "schema_draft": "https://json-schema.org/draft/2020-12/schema",
+  "sha256": "5c947e35d948c6ba939bf4cf0a46a831063c9af3c51d75687f718182d3dffeb9",
+  "invariants": {
+    "additionalProperties": false,
+    "required": [
+      "excerpt",
+      "source_url",
+      "language",
+      "published_on",
+      "level",
+      "sample_size"
+    ],
+    "level_enum": [
+      "L1",
+      "L2",
+      "L3"
+    ],
+    "stance_enum": [
+      "support",
+      "oppose",
+      "insufficient"
+    ],
+    "sample_size": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "description": "null 须在卡面标注偏差"
+    },
+    "real_l1_required": [
+      "market",
+      "source_id",
+      "authorization",
+      "authorization_ref"
+    ],
+    "real_l1_review_id_required": [
+      "review_id"
+    ]
+  },
+  "note": "规范哈希检测未声明漂移；关键不变量独立校验。语义兼容性仍需领域测试。"
+}

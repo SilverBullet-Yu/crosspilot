@@ -24,12 +24,10 @@ if ! "$PY" -m pip --version >/dev/null 2>&1; then
   "$PY" -m ensurepip --upgrade
 fi
 
-echo "==> 安装依赖"
+echo "==> 安装锁定依赖"
 "$PY" -m pip install -q --upgrade pip setuptools wheel
-"$PY" -m pip install -q \
-  "fastapi>=0.115" "uvicorn[standard]>=0.32" "pydantic>=2.9" \
-  "httpx>=0.27"
-"$PY" -m pip install -q "pytest>=8.3" "ruff>=0.7" "mypy>=1.13"
+"$PY" -m pip install -q --require-hashes -r apps/api/requirements.lock
+"$PY" -m pip check
 
 echo "==> 挂载源码路径"
 SITE="$("$PY" -c 'import sysconfig;print(sysconfig.get_paths()["purelib"])')"

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { nextTick, ref, useId } from "vue"
+import { nextTabIndex } from "../../utils/tab-navigation"
 
 interface CpTabItem {
   value: string
@@ -9,7 +10,7 @@ interface CpTabItem {
 }
 
 const props = withDefaults(defineProps<{
-  items: CpTabItem[]
+  items: readonly CpTabItem[]
   modelValue: string
   label: string
   idPrefix?: string
@@ -27,20 +28,10 @@ function select(index: number, focus = false) {
 }
 
 function onKeydown(event: KeyboardEvent, index: number) {
-  let next = index
-  if (event.key === "ArrowRight") next = (index + 1) % props.items.length
-  else if (event.key === "ArrowLeft") next = (index - 1 + props.items.length) % props.items.length
-  else if (event.key === "Home") next = 0
-  else if (event.key === "End") next = props.items.length - 1
-  else return
+  const next = nextTabIndex(props.items, index, event.key)
+  if (next === null) return
   event.preventDefault()
-  for (let step = 0; step < props.items.length; step += 1) {
-    const candidate = (next + step) % props.items.length
-    if (!props.items[candidate]?.disabled) {
-      select(candidate, true)
-      break
-    }
-  }
+  select(next, true)
 }
 </script>
 

@@ -50,6 +50,59 @@ def _payload() -> dict[str, object]:
     }
 
 
+def test_empty_authorization_review_fields_do_not_change_legacy_digest(tmp_path: Path) -> None:
+    _, cards = parse_import_document(_payload())
+    path = write_snapshot(
+        cards,
+        query="旅行收纳包",
+        source_id="brand_export",
+        authorization="品牌授权导出，仅内部验证",
+        authorization_ref="brand-export-2026-11",
+        authorization_scope=SCOPE,
+        output_dir=tmp_path,
+    )
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    legacy = {key: value for key, value in payload.items() if key not in {
+        "authorization_evidence_sha256", "authorization_reviewed_by", "authorization_reviewed_at"
+    }}
+    assert snapshot_digest(payload) == snapshot_digest(legacy)
+    assert snapshot_version_digest(payload) == snapshot_version_digest(legacy)
+
+
+def test_authorization_review_metadata_round_trips(tmp_path: Path) -> None:
+    payload = _payload()
+    payload.update({
+        "authorization_evidence_sha256": "a" * 64,
+        "authorization_reviewed_by": "项目负责人",
+        "authorization_reviewed_at": "2026-11-29",
+    })
+    query, cards = parse_import_document(payload)
+    path = write_snapshot(
+        cards,
+        query=query,
+        source_id="brand_export",
+        authorization="品牌授权导出，仅内部验证",
+        authorization_ref="brand-export-2026-11",
+        authorization_scope=SCOPE,
+        authorization_evidence_sha256="a" * 64,
+        authorization_reviewed_by="项目负责人",
+        authorization_reviewed_at="2026-11-29",
+        output_dir=tmp_path,
+    )
+    snapshot = load_l1_snapshot_data(query, tmp_path)
+    assert path.is_file()
+    assert snapshot.authorization_evidence_sha256 == "a" * 64
+    assert snapshot.authorization_reviewed_by == "项目负责人"
+    assert snapshot.authorization_reviewed_at == "2026-11-29"
+
+
+def test_authorization_review_metadata_must_be_complete() -> None:
+    payload = _payload()
+    payload["authorization_evidence_sha256"] = "a" * 64
+    with pytest.raises(L1ImportError, match="必须同时提供"):
+        parse_import_document(payload)
+
+
 def test_import_requires_claim_market_source_and_authorization() -> None:
     query, cards = parse_import_document(_payload())
     assert query == "旅行收纳包"
@@ -727,6 +780,48 @@ def test_reviewed_snapshot_requires_matching_parent_and_scope(tmp_path: Path) ->
         write_snapshot(
             [*reviewed, replace(reviewed[0], review_id="review-added")],
             **kwargs,
+            source_snapshot_sha256=parent_digest,
+            versioned=True,
+        )
+
+
+def test_review_lineage_inherits_but_cannot_change_authorization_review(tmp_path: Path) -> None:
+    _, cards = parse_import_document(_payload())
+    kwargs = {
+        "query": "旅行收纳包",
+        "source_id": "brand_export",
+        "authorization": "品牌授权导出，仅内部验证",
+        "authorization_ref": "brand-export-2026-11",
+        "authorization_scope": SCOPE,
+        "authorization_evidence_sha256": "a" * 64,
+        "authorization_reviewed_by": "项目负责人",
+        "authorization_reviewed_at": "2026-11-29",
+        "output_dir": tmp_path,
+    }
+    parent = write_snapshot(cards, **kwargs)
+    parent_digest = json.loads(parent.read_text(encoding="utf-8"))["record_sha256"]
+    child_kwargs = {
+        key: value
+        for key, value in kwargs.items()
+        if key not in {
+            "authorization_evidence_sha256",
+            "authorization_reviewed_by",
+            "authorization_reviewed_at",
+        }
+    }
+    child = write_snapshot(
+        cards,
+        **child_kwargs,
+        source_snapshot_sha256=parent_digest,
+        versioned=True,
+    )
+    child_payload = json.loads(child.read_text(encoding="utf-8"))
+    assert child_payload["authorization_evidence_sha256"] == "a" * 64
+    assert child_payload["authorization_reviewed_by"] == "项目负责人"
+    with pytest.raises(L1ImportError, match="不得改变.*授权证据"):
+        write_snapshot(
+            cards,
+            **{**kwargs, "authorization_reviewed_by": "另一负责人"},
             source_snapshot_sha256=parent_digest,
             versioned=True,
         )

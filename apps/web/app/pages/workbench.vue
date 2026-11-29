@@ -365,7 +365,7 @@ watch(
   (groups) => {
     if (!groups?.groups.length) return
     if (!groups.groups.some((group) => group.hypothesis.id === activeHypothesisId.value)) {
-      activeHypothesisId.value = groups.groups[0].hypothesis.id
+      activeHypothesisId.value = groups.groups[0]!.hypothesis.id
     }
   },
   { immediate: true },
@@ -485,7 +485,7 @@ const mobileTabs = [
 
 const generatedShort = computed(() => {
   const raw = envelope.value?.generated_at ?? ""
-  return raw ? raw.split(".")[0].replace("T", " ").replace("Z", " UTC") : ""
+  return raw ? raw.split(".")[0]!.replace("T", " ").replace("Z", " UTC") : ""
 })
 
 const hasDemoCards = computed(() =>
@@ -1109,7 +1109,7 @@ useHead({ title: "卖点验证工作台 · CrossPilot 2.0" })
                 导出 L1 数据导入模板
               </CpButton>
               <p class="wb__action-hint">
-                模板只含当前 query、自定义 claim_terms 与内部验证用途；不含评论和授权凭据，补齐 source_id、authorization、authorization_ref、cards 后才能导入。
+                模板只含当前 query、自定义 claim_terms 与内部验证用途；不含评论和授权凭据，补齐 source_id、authorization、authorization_ref、授权证据哈希/复核人/复核日期、cards 后才能导入。
               </p>
               <CpButton variant="ghost" size="sm" class="wb__copy" @click="copyPlan">
                 复制完整验证计划

@@ -80,6 +80,9 @@ def test_contract_valid_case_pipeline_reaches_trial_complete(tmp_path: Path) -> 
         authorization="测试授权导出",
         authorization_ref="contract-test-2026",
         authorization_scope=SCOPE,
+        authorization_evidence_sha256="a" * 64,
+        authorization_reviewed_by="测试负责人",
+        authorization_reviewed_at="2026-11-29",
         output_dir=snapshot_dir,
     )
     snapshot_sha256 = json.loads(snapshot_path.read_text(encoding="utf-8"))["record_sha256"]
@@ -150,6 +153,9 @@ def test_contract_valid_case_pipeline_reaches_trial_complete(tmp_path: Path) -> 
         rounds=archive.records,
         snapshot_sha256=snapshot.snapshot_sha256,
         rounds_archive_sha256=archive.archive_sha256,
+        authorization_evidence_sha256=snapshot.authorization_evidence_sha256,
+        authorization_reviewed_by=snapshot.authorization_reviewed_by,
+        authorization_reviewed_at=snapshot.authorization_reviewed_at,
     )
     assert readiness.level is ReadinessLevel.TRIAL_COMPLETE
     assert readiness.market_effect_claim_allowed is False

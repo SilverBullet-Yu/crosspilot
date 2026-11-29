@@ -1,0 +1,24 @@
+{
+  "manifest_version": 1,
+  "source": "apps/api/src/crosspilot_api/services/demo_evidence.py",
+  "synthetic_only": true,
+  "market_effect_claim_allowed": false,
+  "random_generation": false,
+  "note": "现有演示卡为确定性手写合成数据；不使用随机种子，内容变化必须重跑清单。",
+  "reproduction_command": ".venv/Scripts/python.exe scripts/check_demo_dataset.py --check",
+  "scenarios": {
+    "conflict": {
+      "card_count": 34,
+      "sha256": "04f9df41defd3623378b0724f8ee93065d1d5fc18161b047caa7de4d542fc9ba"
+    },
+    "limited": {
+      "card_count": 30,
+      "sha256": "2f512bf25ea68a4d3c2671472a0d807b10fc0cfa91804e754f20d2f5d3175f76"
+    },
+    "l2": {
+      "card_count": 3,
+      "sha256": "1db65a609f968ec3e34e3a5ceb19c131d189490c84f5f1dfaa4aa539f6e14cca"
+    }
+  },
+  "content_sha256": "0d94ddeb0d1246b2991c823fcbc55b56289e23dfec7443ddcac6543eb0c19abd"
+}

@@ -11,8 +11,9 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import Provenance, fetch, save_raw
+from common import Call, Provenance, fetch, save_raw
 from fetch_safety_gate import INDEX, parse_index
+from rebuild_from_raw import rebuild_safety_gate
 
 OUT = Path(__file__).resolve().parents[1] / "eu_safety_gate"
 
@@ -28,6 +29,7 @@ def main() -> int:
     else:
         body = fetch(INDEX, source="eu_safety_gate", prov=prov, timeout=180)
         if body is None:
+            prov.write("provenance_resume.csv")
             return 1
         save_raw(OUT, "weekly_report_index.xml", body)
 
@@ -38,10 +40,14 @@ def main() -> int:
 
     ok = fail = 0
     for i, (rid, _pub, url, ref) in enumerate(missing, 1):
+        calls_before = len(prov.calls)
         rb = fetch(url, source="eu_safety_gate", prov=prov, timeout=180,
                    retries=3, backoff_s=6.0, note=f"resume {ref}")
         if rb is None:
             fail += 1
+            if len(prov.calls) == calls_before:
+                prov.record(Call("eu_safety_gate", url, "ERR", 0, 0.0, "", "",
+                                 f"resume {ref} fetch returned no response"))
         else:
             save_raw(OUT, f"report_{rid}.xml", rb)
             ok += 1
@@ -52,22 +58,16 @@ def main() -> int:
     # 单独写 resume 留痕，避免覆盖首轮抓取的 provenance.csv。
     # 无调用时不写空壳文件（D-08）：只有表头的留痕文件会被误读成
     # "补抓已留痕"，实际毫无信息量。
-    import csv as _csv
-
     prov_path = OUT / "provenance_resume.csv"
-    if not prov.calls:
+    if prov.calls:
+        prov.write(prov_path.name)
+        print(f"[resume] 本轮调用留痕 {prov_path.name}")
+    else:
         print("[resume] 本轮无在线调用，不写 provenance_resume.csv 空壳")
-        print(f"[resume] 补齐完成：成功 {ok}，失败 {fail}")
-        return 0
-    with prov_path.open("w", newline="", encoding="utf-8") as fh:
-        w = _csv.writer(fh)
-        w.writerow(["source", "url", "http_status", "bytes", "elapsed_s",
-                    "sha256", "fetched_at_utc", "note"])
-        for c in prov.calls:
-            w.writerow([c.source, c.url, c.http_status, c.bytes_len,
-                        f"{c.elapsed_s:.2f}", c.sha256, c.fetched_at, c.note])
-    print(f"[resume] 补齐完成：成功 {ok}，失败 {fail}；留痕 {prov_path.name}")
-    return 0
+    print(f"[resume] 补齐完成：成功 {ok}，失败 {fail}")
+    if fail:
+        return 1
+    return 1 if rebuild_safety_gate() < 0 else 0
 
 
 if __name__ == "__main__":

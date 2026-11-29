@@ -52,6 +52,12 @@ class CaseReadinessOut(BaseModel):
     market_effect_claim_allowed: bool
     snapshot_sha256: str | None = None
     rounds_archive_sha256: str | None = None
+    audited_claim_ids: list[str] = []
+    scope_is_subset: bool = False
+    authorization_evidence_sha256: str | None = None
+    authorization_reviewed_by: str | None = None
+    authorization_reviewed_at: str | None = None
+    authorization_review_complete: bool = False
 
     @classmethod
     def from_readiness(cls, readiness: CaseReadiness) -> CaseReadinessOut:
@@ -85,6 +91,12 @@ class CaseReadinessOut(BaseModel):
             market_effect_claim_allowed=readiness.market_effect_claim_allowed,
             snapshot_sha256=readiness.snapshot_sha256,
             rounds_archive_sha256=readiness.rounds_archive_sha256,
+            audited_claim_ids=list(readiness.audited_claim_ids),
+            scope_is_subset=readiness.scope_is_subset,
+            authorization_evidence_sha256=readiness.authorization_evidence_sha256,
+            authorization_reviewed_by=readiness.authorization_reviewed_by,
+            authorization_reviewed_at=readiness.authorization_reviewed_at,
+            authorization_review_complete=readiness.authorization_review_complete,
         )
 
 
@@ -113,6 +125,9 @@ def case_readiness(
         rounds=rounds,
         snapshot_sha256=snapshot.snapshot_sha256,
         rounds_archive_sha256=rounds_archive.archive_sha256,
+        authorization_evidence_sha256=snapshot.authorization_evidence_sha256,
+        authorization_reviewed_by=snapshot.authorization_reviewed_by,
+        authorization_reviewed_at=snapshot.authorization_reviewed_at,
     )
     if l1_notice and not cards:
         readiness = CaseReadiness(
@@ -127,5 +142,11 @@ def case_readiness(
             market_effect_claim_allowed=False,
             snapshot_sha256=readiness.snapshot_sha256,
             rounds_archive_sha256=readiness.rounds_archive_sha256,
+            audited_claim_ids=readiness.audited_claim_ids,
+            scope_is_subset=readiness.scope_is_subset,
+            authorization_evidence_sha256=readiness.authorization_evidence_sha256,
+            authorization_reviewed_by=readiness.authorization_reviewed_by,
+            authorization_reviewed_at=readiness.authorization_reviewed_at,
+            authorization_review_complete=readiness.authorization_review_complete,
         )
     return CaseReadinessOut.from_readiness(readiness)

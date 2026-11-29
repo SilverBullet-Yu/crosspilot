@@ -24,6 +24,8 @@ DEDUP_THRESHOLD = 0.85
 MIN_CLUSTER_TEXT_LEN = 20
 #: n-gram 宽度（字符级）。
 GRAM_N = 3
+#: 全对比去重的保守上限；超过时拒绝，要求先分片或升级近似算法。
+MAX_DEDUP_CARDS = 1000
 
 _NON_WORD = re.compile(r"[^\w]+", re.UNICODE)
 
@@ -96,6 +98,8 @@ def deduplicate(
     不受近重复短文本守卫影响。同簇代表 = 输入序首条。
     """
     size = len(texts)
+    if size > MAX_DEDUP_CARDS:
+        raise ValueError(f"去重输入 {size} 张卡超过上限 {MAX_DEDUP_CARDS}；请先分片")
     if size == 0:
         return []
     if stances is not None and len(stances) != size:
@@ -167,6 +171,8 @@ def find_stance_conflicts(
     不自动改票，只用于触发人工复核，避免标注冲突被误当成消费者分歧。
     """
     size = len(texts)
+    if size > MAX_DEDUP_CARDS:
+        raise ValueError(f"冲突检测输入 {size} 张卡超过上限 {MAX_DEDUP_CARDS}；请先分片")
     if len(stances) != size:
         raise ValueError("stances 必须与 texts 等长")
     if size < 2:

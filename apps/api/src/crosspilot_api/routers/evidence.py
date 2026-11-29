@@ -22,8 +22,8 @@ from datetime import UTC, date, datetime
 from enum import StrEnum
 from typing import Literal
 
-from fastapi import APIRouter, Query
-from pydantic import BaseModel
+from fastapi import APIRouter, HTTPException, Query
+from pydantic import BaseModel, Field
 
 from ..config import settings
 from ..domain.evidence import (
@@ -62,6 +62,8 @@ router = APIRouter(prefix="/api/evidence", tags=["evidence"])
 
 #: 对照表当前只做德国市场。
 MARKET = "de"
+#: 单次 SSR/API 包络的保守卡数上限；超过时拒绝，不静默截断证据。
+MAX_SSR_CARDS = 300
 
 
 class Scenario(StrEnum):
@@ -90,9 +92,9 @@ class StanceVotesOut(BaseModel):
 class IntervalOut(BaseModel):
     """Wilson 95% 区间（去重后有极性样本分母，对抗审查 C4 口径）。"""
 
-    lo: float
-    hi: float
-    n: int
+    lo: float = Field(ge=0, le=1)
+    hi: float = Field(ge=0, le=1)
+    n: int = Field(ge=0)
 
 
 class DecisionOut(BaseModel):
@@ -106,12 +108,12 @@ class DecisionOut(BaseModel):
     gate_status: GateStatus
     support_interval: IntervalOut | None
     oppose_interval: IntervalOut | None
-    n_total: int
-    n_l1: int
-    n_polarized: int
-    n_insufficient: int
-    dedup_clusters: int
-    dedup_duplicated: int
+    n_total: int = Field(ge=0)
+    n_l1: int = Field(ge=0)
+    n_polarized: int = Field(ge=0)
+    n_insufficient: int = Field(ge=0)
+    dedup_clusters: int = Field(ge=0)
+    dedup_duplicated: int = Field(ge=0)
     power_note: str
     inference_note: str
 
@@ -156,7 +158,7 @@ class EvidenceCardOut(BaseModel):
     language: str
     published_on: date
     level: EvidenceLevel
-    sample_size: int | None
+    sample_size: int | None = Field(ge=0)
     stance: Stance
     is_demo_data: bool
     # ---- ADR-0005 卡级扩展字段（全 optional，向后兼容）----
@@ -347,6 +349,11 @@ def search_evidence(query: str = Query("", max_length=100)) -> EvidenceResponse:
     l1_notice = l1_snapshot.notice
     l2_cards, l2_notice = _collect_l2(query)
     cards = l1_cards + l3_cards
+    if len(cards) + len(l2_cards) > MAX_SSR_CARDS:
+        raise HTTPException(
+            status_code=413,
+            detail=f"证据卡总数超过 SSR 上限 {MAX_SSR_CARDS}；请先筛选或分页",
+        )
     claim_ids = claim_ids_from_cards(l1_cards)
     claim_decisions = decide_by_claim(cards, claim_ids)
     present_claim_ids = sorted(

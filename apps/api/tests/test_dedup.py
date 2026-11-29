@@ -6,6 +6,7 @@ import pytest
 
 from crosspilot_api.services.evidence_dedup import (
     DEDUP_THRESHOLD,
+    MAX_DEDUP_CARDS,
     deduplicate,
     find_stance_conflicts,
     jaccard_similarity,
@@ -26,6 +27,13 @@ _UNIQUE_TEXTS = [
 
 
 class TestNormalize:
+    def test_dedup_limit_is_explicit(self) -> None:
+        texts = [f"Review {index}" for index in range(MAX_DEDUP_CARDS + 1)]
+        with pytest.raises(ValueError, match="超过上限"):
+            deduplicate(texts)
+        with pytest.raises(ValueError, match="超过上限"):
+            find_stance_conflicts(texts, ["support"] * len(texts))
+
     def test_folds_sz_and_case(self) -> None:
         """ß→ss 折叠；ö/ü 不做 oe/ue 转写（与 stance_baseline 同源口径）。"""
         assert normalize_text("Größe reißt") == "grössereisst"

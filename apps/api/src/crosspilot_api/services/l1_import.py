@@ -43,6 +43,9 @@ _SNAPSHOT_HASH_FIELDS = (
     "authorization",
     "authorization_ref",
     "authorization_scope",
+    "authorization_evidence_sha256",
+    "authorization_reviewed_by",
+    "authorization_reviewed_at",
     "claim_terms",
     "input_sha256",
     "source_snapshot_sha256",
@@ -50,6 +53,11 @@ _SNAPSHOT_HASH_FIELDS = (
     "cards",
 )
 _SNAPSHOT_VERSION_FIELDS = (*_SNAPSHOT_HASH_FIELDS, "generated_at_utc")
+_AUTHORIZATION_REVIEW_FIELDS = (
+    "authorization_evidence_sha256",
+    "authorization_reviewed_by",
+    "authorization_reviewed_at",
+)
 
 
 def sha256_file(path: Path) -> str:
@@ -75,13 +83,21 @@ def _snapshot_filename(query: str) -> str:
 
 
 def snapshot_digest(payload: dict[str, object]) -> str:
-    stable = {field: payload.get(field) for field in _SNAPSHOT_HASH_FIELDS}
+    stable = {
+        field: payload.get(field)
+        for field in _SNAPSHOT_HASH_FIELDS
+        if field not in _AUTHORIZATION_REVIEW_FIELDS or payload.get(field) not in (None, "")
+    }
     canonical = json.dumps(stable, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
 def snapshot_version_digest(payload: dict[str, object]) -> str:
-    stable = {field: payload.get(field) for field in _SNAPSHOT_VERSION_FIELDS}
+    stable = {
+        field: payload.get(field)
+        for field in _SNAPSHOT_VERSION_FIELDS
+        if field not in _AUTHORIZATION_REVIEW_FIELDS or payload.get(field) not in (None, "")
+    }
     canonical = json.dumps(stable, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
@@ -96,6 +112,9 @@ class L1SnapshotData:
     authorization_scope: tuple[str, ...]
     notice: str | None = None
     snapshot_sha256: str | None = None
+    authorization_evidence_sha256: str | None = None
+    authorization_reviewed_by: str | None = None
+    authorization_reviewed_at: str | None = None
 
 
 def _parse_authorization_scope(
@@ -132,6 +151,44 @@ def _required_text(value: object, field: str) -> str:
     if not isinstance(value, str) or not value.strip():
         raise L1ImportError(f"{field} 必须为非空字符串")
     return value.strip()
+
+
+def resolve_authorization_review(
+    payload: object,
+    *,
+    evidence_sha256: str = "",
+    reviewed_by: str = "",
+    reviewed_at: str = "",
+) -> tuple[str | None, str | None, str | None]:
+    """解析本地授权复核元数据；三者要么全缺，要么齐全。"""
+    if payload is None:
+        raw: dict[str, object] = {}
+    elif isinstance(payload, dict):
+        raw = payload
+    else:
+        raise L1ImportError("授权复核元数据必须是 JSON 对象")
+    digest = raw.get("authorization_evidence_sha256", evidence_sha256)
+    reviewer = raw.get("authorization_reviewed_by", reviewed_by)
+    review_date = raw.get("authorization_reviewed_at", reviewed_at)
+    values = (digest, reviewer, review_date)
+    if all(value in (None, "") for value in values):
+        return None, None, None
+    if any(value in (None, "") for value in values):
+        raise L1ImportError("授权证据哈希、复核人与复核日期必须同时提供")
+    digest_text = _required_text(digest, "authorization_evidence_sha256")
+    if re.fullmatch(r"[0-9a-f]{64}", digest_text) is None:
+        raise L1ImportError("authorization_evidence_sha256 必须为 64 位小写十六进制")
+    reviewer_text = _required_text(reviewer, "authorization_reviewed_by")
+    if len(reviewer_text) > 100:
+        raise L1ImportError("authorization_reviewed_by 不超过 100 字符")
+    review_date_text = _required_text(review_date, "authorization_reviewed_at")
+    try:
+        parsed_date = date.fromisoformat(review_date_text)
+    except ValueError as exc:
+        raise L1ImportError("authorization_reviewed_at 必须为 YYYY-MM-DD") from exc
+    if parsed_date > datetime.now(UTC).date():
+        raise L1ImportError("authorization_reviewed_at 不得晚于当前日期")
+    return digest_text, reviewer_text, review_date_text
 
 
 def _parse_claim_terms(raw: object) -> dict[str, tuple[str, ...]]:
@@ -454,6 +511,7 @@ def parse_import_document(
         raise L1ImportError("导入文件顶层必须是 JSON 对象")
     if payload.get("is_demo_data", False) is not False:
         raise L1ImportError("真实 L1 导入文件不得标记为演示数据")
+    resolve_authorization_review(payload)
     query = _required_text(payload.get("query", default_query), "query")
     defaults = {
         "market": _required_text(payload.get("market", "de"), "market"),
@@ -584,10 +642,11 @@ def validate_review_lineage(
     query: str,
     source_snapshot_sha256: str | None,
     authorization_scope: tuple[str, ...],
+    authorization_review: tuple[str | None, str | None, str | None] = (None, None, None),
     snapshot_dir: Path = L1_SNAPSHOT_DIR,
-) -> None:
+) -> tuple[str | None, str | None, str | None]:
     if source_snapshot_sha256 is None:
-        return
+        return authorization_review
     if re.fullmatch(r"[0-9a-f]{64}", source_snapshot_sha256) is None:
         raise L1ImportError("source_snapshot_sha256 必须为 64 位小写十六进制")
     parent_payload: dict[str, object] | None = None
@@ -618,6 +677,11 @@ def validate_review_lineage(
         raise L1ImportError("来源快照 generated_at_utc 缺少时区或晚于当前时间")
     if set(authorization_scope) != set(parent_scope):
         raise L1ImportError("复核回导不得扩大或改变来源快照的授权范围")
+    parent_review = resolve_authorization_review(parent_payload)
+    if any(parent_review) and not any(authorization_review):
+        authorization_review = parent_review
+    elif any(parent_review) and parent_review != authorization_review:
+        raise L1ImportError("复核回导不得改变来源快照的授权证据哈希或复核元数据")
     parent_by_id = {card.review_id: card for card in parent_cards if card.review_id}
     child_ids = {card.review_id for card in cards if card.review_id}
     if child_ids != set(parent_by_id):
@@ -649,6 +713,7 @@ def validate_review_lineage(
             raise L1ImportError(f"复核评论不在来源快照中：{card.review_id or 'unknown'}")
         if any(getattr(card, field) != getattr(parent, field) for field in immutable_fields):
             raise L1ImportError(f"复核评论改动了来源快照的原文或溯源字段：{card.review_id}")
+    return authorization_review
 
 
 def write_snapshot(
@@ -659,6 +724,9 @@ def write_snapshot(
     authorization: str,
     authorization_ref: str,
     authorization_scope: tuple[str, ...],
+    authorization_evidence_sha256: str | None = None,
+    authorization_reviewed_by: str | None = None,
+    authorization_reviewed_at: str | None = None,
     input_sha256: str | None = None,
     source_snapshot_sha256: str | None = None,
     output_dir: Path = L1_SNAPSHOT_DIR,
@@ -667,6 +735,12 @@ def write_snapshot(
     authorization_scope = _parse_authorization_scope(
         list(authorization_scope),
         (),
+    )
+    authorization_review = resolve_authorization_review(
+        None,
+        evidence_sha256=authorization_evidence_sha256 or "",
+        reviewed_by=authorization_reviewed_by or "",
+        reviewed_at=authorization_reviewed_at or "",
     )
     for index, card in enumerate(cards):
         if card.level is not EvidenceLevel.L1 or card.is_demo_data:
@@ -683,11 +757,12 @@ def write_snapshot(
             )
         ):
             raise L1ImportError(f"cards[{index}] 缺少真实 L1 溯源字段")
-    validate_review_lineage(
+    authorization_review = validate_review_lineage(
         cards,
         query=query,
         source_snapshot_sha256=source_snapshot_sha256,
         authorization_scope=authorization_scope,
+        authorization_review=authorization_review,
         snapshot_dir=output_dir,
     )
     claim_terms = claim_terms_from_cards(cards)
@@ -704,6 +779,9 @@ def write_snapshot(
             "authorization": authorization,
             "authorization_ref": authorization_ref,
             "authorization_scope": list(authorization_scope),
+            "authorization_evidence_sha256": authorization_review[0],
+            "authorization_reviewed_by": authorization_review[1],
+            "authorization_reviewed_at": authorization_review[2],
             "claim_terms": serialized_claim_terms,
             "cards": [_serialize_card(card) for card in cards],
         },
@@ -724,6 +802,9 @@ def write_snapshot(
         "authorization": authorization,
         "authorization_ref": authorization_ref,
         "authorization_scope": list(authorization_scope),
+        "authorization_evidence_sha256": authorization_review[0],
+        "authorization_reviewed_by": authorization_review[1],
+        "authorization_reviewed_at": authorization_review[2],
         "claim_terms": serialized_claim_terms,
         "input_sha256": input_sha256,
         "source_snapshot_sha256": source_snapshot_sha256,
@@ -783,7 +864,16 @@ def load_l1_snapshot_data(
         )
     filename = _snapshot_filename(query)
     candidates: list[
-        tuple[datetime, str, list[EvidenceCard], tuple[str, ...], str]
+        tuple[
+            datetime,
+            str,
+            list[EvidenceCard],
+            tuple[str, ...],
+            str,
+            str | None,
+            str | None,
+            str | None,
+        ]
     ] = []
     for path in sorted(snapshot_dir.glob("*.json")):
         try:
@@ -814,6 +904,7 @@ def load_l1_snapshot_data(
         try:
             _, cards = parse_import_document(payload, preserve_classification=True)
             scope = _parse_authorization_scope(payload.get("authorization_scope"), ())
+            authorization_review = resolve_authorization_review(payload)
         except L1ImportError as exc:
             return L1SnapshotData([], (), f"德国 L1 快照损坏（{path}）：{exc}")
         generated_at = payload.get("generated_at_utc")
@@ -839,17 +930,24 @@ def load_l1_snapshot_data(
                 (),
                 f"德国 L1 快照损坏（{path}）：generated_at_utc 晚于当前时间",
             )
-        candidates.append((generated_dt, path.name, cards, scope, expected))
+        candidates.append((generated_dt, path.name, cards, scope, expected, *authorization_review))
     if not candidates:
         return L1SnapshotData(
             [],
             (),
             f"未找到「{query}」的德国 L1 授权评论快照；当前结论保持证据不足。",
         )
-    _, _, cards, scope, snapshot_sha256 = max(
+    _, _, cards, scope, snapshot_sha256, evidence_sha, reviewer, reviewed_at = max(
         candidates, key=lambda item: (item[0], item[1])
     )
-    return L1SnapshotData(cards, scope, snapshot_sha256=snapshot_sha256)
+    return L1SnapshotData(
+        cards,
+        scope,
+        snapshot_sha256=snapshot_sha256,
+        authorization_evidence_sha256=evidence_sha,
+        authorization_reviewed_by=reviewer,
+        authorization_reviewed_at=reviewed_at,
+    )
 
 
 def load_l1_snapshot(
@@ -944,6 +1042,9 @@ def main() -> None:
         default=[],
         help="可重复声明授权用途；必须包含 internal_product_validation",
     )
+    parser.add_argument("--authorization-evidence-sha256", default="")
+    parser.add_argument("--authorization-reviewed-by", default="")
+    parser.add_argument("--authorization-reviewed-at", default="")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument(
         "--versioned",
@@ -968,6 +1069,12 @@ def main() -> None:
             payload.get("authorization_scope") if isinstance(payload, dict) else None,
             authorization_scope,
         )
+        authorization_review = resolve_authorization_review(
+            payload if isinstance(payload, dict) else None,
+            evidence_sha256=args.authorization_evidence_sha256,
+            reviewed_by=args.authorization_reviewed_by,
+            reviewed_at=args.authorization_reviewed_at,
+        )
         raw_source_snapshot_sha256 = (
             payload.get("source_snapshot_sha256") if isinstance(payload, dict) else None
         )
@@ -981,6 +1088,7 @@ def main() -> None:
             query=query,
             source_snapshot_sha256=source_snapshot_sha256,
             authorization_scope=authorization_scope,
+            authorization_review=authorization_review,
         )
         if args.dry_run:
             print(
@@ -999,6 +1107,9 @@ def main() -> None:
             authorization=cards[0].authorization or "see_import_record",
             authorization_ref=cards[0].authorization_ref or "missing_authorization_ref",
             authorization_scope=authorization_scope,
+            authorization_evidence_sha256=authorization_review[0],
+            authorization_reviewed_by=authorization_review[1],
+            authorization_reviewed_at=authorization_review[2],
             input_sha256=input_sha256,
             source_snapshot_sha256=source_snapshot_sha256,
             versioned=args.versioned,

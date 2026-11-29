@@ -98,8 +98,8 @@ NUXT_PUBLIC_API_BASE=http://localhost:8000 bash scripts/dev.sh web
 ### 提交前自检
 
 ```bash
-bash scripts/check.sh      # ruff + mypy + 后端测试 + 9 个数据源校验
-bash scripts/check_web.sh  # 前端生产构建 + 100 项 SSR 断言
+bash scripts/check.sh      # ruff + mypy + 后端测试 + Schema/演示/fixtures 复现 + 9 个数据源校验
+bash scripts/check_web.sh  # vue-tsc + 前端生产构建 + 102 项 SSR 断言
 ```
 
 > 克隆后完整数据自检可能提示两类预期缺项：MARC 主表因许可禁再发布、不随仓库分发；OpenAlex `raw/` 页面默认不入库，质量校验会报告无法独立复核。它们不代表已跟踪主表损坏，但公开检出不能完成全部 raw 完整性验证。
