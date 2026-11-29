@@ -8,6 +8,13 @@ CrossPilot 帮准备进入德国市场的中国消费品牌，在商品详情页
 
 它不生成“德国消费者喜欢什么”的笼统结论，而是把证据分层、保留出处，并把证据不足转成可执行的下一步。
 
+## 产品简介
+
+- **定位**：面向出海消费品牌的“卖点上线前尽职调查”工作台，用可追溯证据替代主观判断。
+- **用途**：围绕具体卖点整理 L1 消费者反馈、L2 从业经验与 L3 市场语境，给出支持/反对/证据不足判定，并生成访谈、同组双条件原型和 A/B 文案等下一步验证计划。
+- **目标用户**：准备进入德国市场的中小消费品品牌、跨境电商团队，以及负责产品、品牌和德国站运营的决策者。
+- **当前边界**：聚焦“旅行收纳包 × 德国市场 × 详情页首屏”MVP；不声称总体市场效果。
+
 ## 产品重点
 
 - **三栏工作台**：左侧填写卖点假设，中间查看支持、反对、不相关与未归属证据，右侧生成验证计划。
@@ -27,25 +34,11 @@ CrossPilot 帮准备进入德国市场的中国消费品牌，在商品详情页
 
 | 场景 | 内容 |
 |---|---|
-| `real` | 真实知乎快照与 L3 数据；德国 L1 仍为零样本，显示证据不足 |
+| `real` | 真实知乎快照与 L3 数据；显示证据不足 |
 | `limited` | 模拟 L1/L2，展示分组、区间与验证计划；单卖点样本不足时不冒充支持结论 |
 | `conflict` | 模拟 L1/L2，展示正反原文、未归属证据与原型测试方向 |
 
-真实 L1 仅接受品牌授权导出或平台书面许可，不从公开页面自动抓取。当前真实案例与运营试用尚未完成。
-
-### 验收口径
-
-```bash
-# 第一阶段：真实案例证据链完成
-.venv/Scripts/python.exe scripts/audit_case.py --query "旅行收纳包" --require-ready --json
-
-# 第二阶段：真实案例 + 运营试用闭环完成
-.venv/Scripts/python.exe scripts/audit_case.py --query "旅行收纳包" --require-trial-complete --json
-```
-
-当前实测为 `blocked`，两条命令均返回非零；取得授权德国 L1、完成复核与样本门禁，并执行冲突卖点同组双条件原型及运营试用后，才可通过对应门禁。
-
-## 快速使用
+## 快速使用指南
 
 要求：Python 3.12+、Node.js `^22.22.3 || ^24.15.0 || >=26.0.0`、Git Bash（Windows）。
 
@@ -67,7 +60,7 @@ bash scripts/dev.sh web
 | 产品概览 | `/` | 产品介绍与判定公式演示 |
 | 卖点验证工作台 | `/workbench?scenario=real` | 查看真实快照与证据不足状态 |
 | 演示场景 | `/workbench?scenario=limited`、`/workbench?scenario=conflict` | 体验模拟证据与验证计划 |
-| L1 人工复核 | `/review` | API 模式下复核授权评论并导出 JSON |
+| L1 人工复核 | `/review` | API 模式下复核评论并导出 JSON |
 | 历史验证项目 | `/history` | 回看本地验证轮次、运营记录与 readiness 门禁 |
 | UI 组件库 | `/ui` | 查看设计 tokens、组件状态与新增内容边界 |
 
@@ -78,35 +71,10 @@ bash scripts/dev.sh api
 NUXT_PUBLIC_API_BASE=http://localhost:8000 bash scripts/dev.sh web
 ```
 
-### 接入授权德国评论（可选）
-
-1. 在工作台导出“L1 数据导入模板”。
-2. 由数据提供方补齐真实来源、授权依据和评论。
-3. 先 dry-run，确认无误后正式导入：
-
-```bash
-.venv/Scripts/python.exe scripts/import_l1_reviews.py \
-  --input reviews.csv --query "旅行收纳包" \
-  --source-id "brand-export-2026-11" \
-  --authorization "品牌授权导出，仅内部验证" \
-  --authorization-ref "brand-export-2026-11" \
-  --authorization-scope internal_product_validation --dry-run
-```
-
-去掉 `--dry-run` 后写入本地快照。每条评论必须保留原始 `review_id`、原文、日期、来源与授权信息；相关评论需归属 `claim_id`，不相关评论单独标记。详细字段、复核回导与采样说明见 [接入清单](docs/checklists/CrossPilot_接入数据与启用前操作清单.md)。
-
-### 提交前自检
-
-```bash
-bash scripts/check.sh      # ruff + mypy + 后端测试 + Schema/演示/fixtures 复现 + 9 个数据源校验
-bash scripts/check_web.sh  # vue-tsc + 前端生产构建 + 102 项 SSR 断言
-```
-
-> 克隆后完整数据自检可能提示两类预期缺项：MARC 主表因许可禁再发布、不随仓库分发；OpenAlex `raw/` 页面默认不入库，质量校验会报告无法独立复核。它们不代表已跟踪主表损坏，但公开检出不能完成全部 raw 完整性验证。
-
 ## 更多资料
 
 - [当前状态与交接](docs/status/STATUS.md)
+- [开发与复现](docs/development.md)
 - [演示 Runbook](docs/demo/演示说明.md)
 - [文档总索引](docs/README.md)
 - [数据与许可](data/sources/README.md)
