@@ -142,4 +142,4 @@
 - 时间窗只在 `_scripts/common.py` 改，不在各脚本内散落硬编码。
 - 分页上限类来源（GDELT 250、OpenAlex 100）触顶必须记入 `manifest.json` 的 `truncated_windows`；**截断与完整返回外观一致**，不记录等于埋坑（硬约束 4 的失败模式）。
 - 自由文本来源须清洗邮箱与电话（Safety Gate 已做）。
-- `raw/` 体积较大，受 `.gitignore` 的 `data/raw/` 规则影响时须显式确认是否入库。
+- `raw/` 体积较大，默认受 `.gitignore` 的 `data/sources/*/raw/` 规则忽略；是否入库须显式确认。

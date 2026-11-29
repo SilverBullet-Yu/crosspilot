@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import csv
 import hashlib
+import io
 import json
 import time
 import urllib.error
@@ -53,12 +54,14 @@ class Provenance:
 
     def write(self) -> Path:
         path = self.out_dir / "provenance.csv"
-        with path.open("w", newline="", encoding="utf-8") as fh:
+        needs_header = not path.exists() or path.stat().st_size == 0
+        with path.open("a" if not needs_header else "w", newline="", encoding="utf-8") as fh:
             w = csv.writer(fh)
-            w.writerow(
-                ["source", "url", "http_status", "bytes", "elapsed_s",
-                 "sha256", "fetched_at_utc", "note"]
-            )
+            if needs_header:
+                w.writerow(
+                    ["source", "url", "http_status", "bytes", "elapsed_s",
+                     "sha256", "fetched_at_utc", "note"]
+                )
             for c in self.calls:
                 w.writerow([c.source, c.url, c.http_status, c.bytes_len,
                             f"{c.elapsed_s:.2f}", c.sha256, c.fetched_at, c.note])
@@ -108,23 +111,29 @@ def fetch(
     return None
 
 
-def save_raw(out_dir: Path, filename: str, body: bytes) -> Path:
-    path = out_dir / "raw" / filename
+def atomic_write_bytes(path: Path, body: bytes) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(body)
+    temporary = path.with_name(path.name + ".tmp")
+    with temporary.open("wb") as handle:
+        handle.write(body)
+        handle.flush()
+    temporary.replace(path)
     return path
+
+
+def save_raw(out_dir: Path, filename: str, body: bytes) -> Path:
+    return atomic_write_bytes(out_dir / "raw" / filename, body)
 
 
 def write_csv(path: Path, header: list[str], rows: list[list[object]]) -> Path:
-    with path.open("w", newline="", encoding="utf-8-sig") as fh:
-        w = csv.writer(fh)
-        w.writerow(header)
-        w.writerows(rows)
-    return path
+    buffer = io.StringIO(newline="")
+    writer = csv.writer(buffer)
+    writer.writerow(header)
+    writer.writerows(rows)
+    return atomic_write_bytes(path, buffer.getvalue().encode("utf-8-sig"))
 
 
 def write_manifest(out_dir: Path, payload: dict[str, object]) -> Path:
     path = out_dir / "manifest.json"
     payload = {"window_start": WINDOW_START, "window_end": WINDOW_END, **payload}
-    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
-    return path
+    return atomic_write_bytes(path, json.dumps(payload, ensure_ascii=False, indent=2).encode("utf-8"))

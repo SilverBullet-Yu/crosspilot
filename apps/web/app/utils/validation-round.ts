@@ -1,4 +1,5 @@
 import type { DecisionState } from "./evidence-schema"
+import { containsPii } from "./pii.ts"
 
 export const VALIDATION_ROUNDS_KEY = "crosspilot.validation-rounds.v1"
 
@@ -297,14 +298,20 @@ export function validationRoundErrors(round: ValidationRound): string[] {
     round.owner,
     ...prototypeTextValues(round.prototype),
   ].join("\n")
-  if (/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/i.test(combined)) {
-    errors.push("记录含邮箱，请剔除后再保存")
-  }
-  if (/(?<!\d)(?:\+|00)\d[\d\s().-]{7,}\d/.test(combined)) {
-    errors.push("记录含电话号码，请剔除后再保存")
+  if (containsPii(combined)) {
+    errors.push("记录含个人信息或联系方式，请剔除后再保存")
   }
   if (round.id && !/^round-[a-z0-9-]{4,90}$/.test(round.id)) {
     errors.push("轮次 ID 非法")
+  }
+  if (!/^[a-z0-9][a-z0-9_-]{0,63}$/.test(round.claimId)) {
+    errors.push("claim_id 非法")
+  }
+  if (!["real", "conflict", "limited"].includes(round.scenario)) {
+    errors.push("场景非法")
+  }
+  if (!/(?:Z|[+-]\d{2}:\d{2})$/.test(round.createdAt) || Number.isNaN(Date.parse(round.createdAt))) {
+    errors.push("记录时间必须为带时区的 ISO 8601 时间")
   }
   return errors
 }

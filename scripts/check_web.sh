@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../apps/web"
 
-PORT=3100
+PORT="${PORT:-$(python -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1]); s.close()')}"
 export NUXT_TELEMETRY_DISABLED=1
 
 node --experimental-strip-types --input-type=module <<'JS'
@@ -26,6 +26,7 @@ import {
   validationRoundErrors,
 } from "./app/utils/validation-round.ts"
 import { validateEvidenceCard } from "./app/utils/evidence-schema.ts"
+import { normalizeEnvelope } from "./app/utils/evidence-envelope.ts"
 import { buildCasePackage } from "./app/utils/case-export.ts"
 import { buildL1ImportTemplate } from "./app/utils/l1-import-template.ts"
 import {
@@ -323,6 +324,41 @@ const manualCard = validateEvidenceCard(baseCard)
 if (!manualCard.ok || manualCard.card.classification_method !== "manual") {
   throw new Error("人工立场覆盖卡未通过前端契约")
 }
+const decisionPayload = {
+  scenario: "real",
+  cards: [baseCard],
+  stance: "supported",
+  claim_decisions: [{ claim_id: "features", state: "supported", n_l1: 1, n_polarized: 1, gate_status: "pass" }],
+}
+if (normalizeEnvelope(decisionPayload, "test").claimDecisions.length !== 1) {
+  throw new Error("合法包络的后端卖点判定未被保留")
+}
+const invalidDecisionEnvelope = normalizeEnvelope({
+  ...decisionPayload,
+  cards: [baseCard, { ...baseCard, review_id: "invalid", source_url: null }],
+}, "test")
+if (invalidDecisionEnvelope.invalidCards.length !== 1 || invalidDecisionEnvelope.claimDecisions.length !== 0) {
+  throw new Error("存在被拒绝 L1 卡时仍信任后端判定")
+}
+const mixedDecisionEnvelope = normalizeEnvelope({
+  ...decisionPayload,
+  cards: [
+    { ...baseCard, stance: "oppose" },
+    { ...baseCard, review_id: "demo", is_demo_data: true, stance: "support" },
+  ],
+}, "test")
+if (mixedDecisionEnvelope.claimDecisions.length !== 0 || mixedDecisionEnvelope.stance !== "insufficient") {
+  throw new Error("混合真实/演示 L1 时未改为仅真实证据兜底判定")
+}
+let malformedEnvelopeRejected = false
+try {
+  normalizeEnvelope({}, "test")
+} catch {
+  malformedEnvelopeRejected = true
+}
+if (!malformedEnvelopeRejected) {
+  throw new Error("缺字段的 API 包络被当作合法空证据")
+}
 const incompleteManualCard = validateEvidenceCard({ ...baseCard, classification_note: null })
 if (!incompleteManualCard.ok || defaultL1ReviewDecision(incompleteManualCard.card).reviewed) {
   throw new Error("缺少复核说明的人工分类不得默认视为已复核")
@@ -333,6 +369,18 @@ if (!conflictManualCard.ok || defaultL1ReviewDecision(conflictManualCard.card).r
 }
 if (validateEvidenceCard({ ...baseCard, classification_method: "unknown" }).ok) {
   throw new Error("非法分类方法未拦截")
+}
+if (validateEvidenceCard({ ...baseCard, stance_votes: { rule: null, llm: null } }).ok) {
+  throw new Error("stance_votes.rule=null 未按共享契约拦截")
+}
+if (validateEvidenceCard({ ...baseCard, stance_votes: { rule: "support", llm: null, extra: true } }).ok) {
+  throw new Error("stance_votes 未知字段未按共享契约拦截")
+}
+if (validateEvidenceCard({ ...baseCard, dedup: { cluster_id: 1, dup_count: 1, is_canonical: true, extra: true } }).ok) {
+  throw new Error("dedup 未知字段未按共享契约拦截")
+}
+if (validateEvidenceCard({ ...baseCard, aspect_terms: null }).ok) {
+  throw new Error("aspect_terms=null 被当作空数组")
 }
 if (validateEvidenceCard({ ...baseCard, classification_method: null }).ok) {
   throw new Error("缺少分类方法的复核说明未拦截")
@@ -424,8 +472,26 @@ const reviewDocument = buildL1ReviewDocument(
   ["internal_product_validation"],
   snapshotSha,
 )
-if (reviewDocument.cards[0].stance !== "oppose" || reviewDocument.cards[0].stance_note !== reviewed.note) {
+if (
+  reviewDocument.cards[0].stance !== "oppose" ||
+  reviewDocument.cards[0].classification_method !== "manual" ||
+  reviewDocument.cards[0].classification_note !== reviewed.note ||
+  reviewDocument.cards[0].review_required !== false
+) {
   throw new Error("人工复核立场未进入回导 JSON")
+}
+const unreviewedDraftDocument = buildL1ReviewDocument(
+  [reviewCard],
+  { [reviewCard.review_id]: { ...reviewed, reviewed: false, claim_id: "capacity", relevance: "irrelevant" } },
+  "旅行收纳包",
+  ["internal_product_validation"],
+  snapshotSha,
+)
+if (
+  unreviewedDraftDocument.cards[0].claim_id !== reviewCard.claim_id ||
+  unreviewedDraftDocument.cards[0].relevance !== reviewCard.relevance
+) {
+  throw new Error("未复核草稿不得改动权威归属或相关性")
 }
 if (reviewDocument.source_snapshot_sha256 !== snapshotSha) {
   throw new Error("复核回导 JSON 未保留来源快照版本")
@@ -524,7 +590,8 @@ if (realCasePackage.is_demo_data || !realCasePackage.disclaimer.includes('非随
 console.log('运营试用记录、动态验证计划、验证轮次、人工分类、L1 复核与案例包契约校验通过')
 JS
 
-echo "==> [1/3] npm run build（失败即退出非零）"
+echo "==> [1/3] TypeScript 类型检查 + npm run build（失败即退出非零）"
+npm run typecheck
 npm run build
 
 echo "==> [2/3] 启动产物服务（node .output/server/index.mjs，端口 $PORT）"
@@ -535,11 +602,18 @@ trap cleanup EXIT
 
 READY=0
 for _ in $(seq 1 30); do
-  if curl -s -o /dev/null -m 2 "http://localhost:$PORT/"; then READY=1; break; fi
+  if ! kill -0 "$SERVER_PID" 2>/dev/null; then
+    echo "FAIL: 产物服务进程提前退出（端口 $PORT）" >&2
+    exit 1
+  fi
+  HTML="$(curl -fsS -m 2 "http://127.0.0.1:$PORT/" 2>/dev/null || true)"
+  case "$HTML" in
+    *CrossPilot*) READY=1; break ;;
+  esac
   sleep 1
 done
 if [ "$READY" -ne 1 ]; then
-  echo "FAIL: 产物服务 $PORT 秒内未就绪" >&2
+  echo "FAIL: 产物服务 $PORT 秒内未就绪或响应不是 CrossPilot" >&2
   exit 1
 fi
 echo "产物服务就绪：http://localhost:$PORT/"

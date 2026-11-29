@@ -1,12 +1,12 @@
 # CrossPilot 文档索引
 
-> 最后更新：2026-11-28（开发进度、同步状态与原始 idea 对齐审计收口）
+> 最后更新：2026-11-29（全项目审计与交接状态收口）
 
 ## 交接入口
 
 1. 先读 `status/STATUS.md`（唯一事实来源）。
 2. 启用或接入数据前读 `checklists/CrossPilot_接入数据与启用前操作清单.md`。
-3. 需要理解产品方案与需求时读 `requirements/`（`prd/`、`data/`、`deliverables/`）。
+3. 需要理解产品方案与需求时读 `requirements/prd/` 与 `requirements/data/`；`requirements/deliverables/` 下的 DOCX 是 2026-11-26 历史交付快照，当前验收以 Markdown 源文件与 `status/STATUS.md` 为准。
 4. 需要复核证据与报告时读 `research/`、`reports/`。
 
 ## 开发文档

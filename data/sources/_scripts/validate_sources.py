@@ -8,13 +8,20 @@ from __future__ import annotations
 
 import csv
 import json
+import sys
 from pathlib import Path
 
 SOURCES = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / "apps" / "api" / "src"))
+
+from common import WINDOW_END, WINDOW_START
+from crosspilot_api.services.datasets import REGISTRY
+
 REQUIRED = ("README.md", "manifest.json", "provenance.csv")
 MANIFEST_KEYS = ("source", "tier", "license", "requires_credential",
                  "window_start", "window_end")
-WINDOW = ("2021-01-01", "2026-12-31")
+REGISTRY_KEY_BY_DIR = {"eurostat_isoc": "eurostat", "gdelt": "gdelt_doc"}
 
 
 def check(dir_: Path) -> list[str]:
@@ -40,8 +47,17 @@ def check(dir_: Path) -> list[str]:
         for k in MANIFEST_KEYS:
             if k not in m:
                 errs.append(f"{name}: manifest 缺字段 {k}")
-        if (m.get("window_start"), m.get("window_end")) != WINDOW:
-            errs.append(f"{name}: manifest 时间窗 != {WINDOW}")
+        if (m.get("window_start"), m.get("window_end")) != (WINDOW_START, WINDOW_END):
+            errs.append(f"{name}: manifest 时间窗 != {(WINDOW_START, WINDOW_END)}")
+        registry_key = REGISTRY_KEY_BY_DIR.get(name, name)
+        registry_source = REGISTRY.get(registry_key)
+        if registry_source is None:
+            errs.append(f"{name}: 未登记到 REGISTRY（{registry_key}）")
+        elif str(m.get("tier", "")).upper() != registry_source.tier.value.upper():
+            errs.append(
+                f"{name}: manifest tier={m.get('tier')!r} 与 REGISTRY "
+                f"{registry_source.tier.value!r} 不一致"
+            )
         # 覆盖不完整或存在截断时，README 必须显式警示
         readme = (dir_ / "README.md").read_text(encoding="utf-8") if (dir_ / "README.md").exists() else ""
         if m.get("coverage_complete") is False and "覆盖不完整" not in readme:

@@ -1,7 +1,7 @@
 import type {
   ClaimDecisionSummary,
   EvidenceEnvelope,
-} from "../composables/useEvidence"
+} from "./evidence-envelope"
 import type { Hypothesis, HypothesisStatus } from "./hypotheses"
 import type { ValidationPlan } from "./validation-plan"
 import type { ValidationRound } from "./validation-round"

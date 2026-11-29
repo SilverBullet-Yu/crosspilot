@@ -4,8 +4,9 @@
  * 不把跨假设混合情感包装成单条卖点结论；旧响应才回退到总体结论。
  */
 import type { DecisionState } from "../utils/evidence-schema"
-import type { ClaimDecisionSummary, DecisionSummary, ScenarioId } from "../composables/useEvidence"
-import { DECISION_LABEL } from "../composables/useEvidence"
+import type { ClaimDecisionSummary, DecisionSummary } from "../utils/evidence-envelope"
+import { DECISION_LABEL } from "../utils/evidence-envelope"
+import type { ScenarioId } from "../composables/useEvidence"
 import type { Hypothesis } from "../utils/hypotheses"
 import IntervalGauge from "./IntervalGauge.vue"
 

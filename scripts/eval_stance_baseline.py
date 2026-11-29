@@ -71,6 +71,7 @@ from crosspilot_api.services.stance_llm import (
     classify_claim_stance_with_fallback,
     classify_stance_with_fallback,
 )
+from crosspilot_api.services.zhihu_client import EXCERPT_MAX_CHARS, sanitize_excerpt
 
 # 两个基准的主表与报告输出位置（离线读取，均不含网络请求）
 DATASETS: dict[str, dict[str, Path | str]] = {
@@ -103,6 +104,12 @@ def load_rows(main_table: Path) -> list[tuple[str, str]]:
         for rec in csv.DictReader(fh):
             rows.append((str(rec.get("text") or ""), str(rec.get("gold_stance") or "")))
     return rows
+
+
+def prepare_llm_rows(rows: list[tuple[str, str]]) -> tuple[list[tuple[str, str]], int]:
+    prepared = [(sanitize_excerpt(text), gold) for text, gold in rows]
+    truncated = sum(len(text) > EXCERPT_MAX_CHARS for text, _ in rows)
+    return prepared, truncated
 
 
 def evaluate(
@@ -478,6 +485,7 @@ def write_llm_report(
     prompt_fingerprint: str,
     endpoint_namespace: str,
     repro_command: str,
+    truncated_excerpts: int = 0,
 ) -> None:
     """LLM 分类器报告（写 llm_baseline_eval.md，不覆盖规则基线报告）。"""
     out_md = dataset["out_md"]
@@ -497,6 +505,7 @@ def write_llm_report(
         (f"- 分类器：`services/stance_llm.py`（OpenAI 兼容 chat/completions，"
          f"model=`{model}`，temperature=0，JSON 契约强制）"),
         f"- 样本选择：{selection}",
+        f"- 超长摘录预处理：{truncated_excerpts} 条按生产清洗口径剔除 PII 并截断至 {EXCERPT_MAX_CHARS} 字符",
         (f"- 判定数：{n_evaluated}（缓存命中 {stats['hit']} / 新调用 {stats['fresh']}；"
          "缓存于 `data/sources/_eval_cache/`，可中断续跑）"),
         f"- 提示词指纹：`{prompt_fingerprint}`；端点命名空间：`{endpoint_namespace}`",
@@ -849,12 +858,21 @@ def main() -> int:
                     settings.llm_model,
                     settings.llm_api_base or "",
                 )
-                report = evaluate_l1_snapshot(snapshot, args.query, classifier=classify)
+                truncated_excerpts = 0
+
+                def classify_excerpt(text: str, claim_id: str, terms: tuple[str, ...]) -> Stance:
+                    nonlocal truncated_excerpts
+                    if len(text) > EXCERPT_MAX_CHARS:
+                        truncated_excerpts += 1
+                    return classify(sanitize_excerpt(text), claim_id, terms)
+
+                report = evaluate_l1_snapshot(snapshot, args.query, classifier=classify_excerpt)
                 report["llm"] = {
                     "model": settings.llm_model,
                     "prompt_fingerprint": CLAIM_STANCE_PROMPT_FINGERPRINT,
                     "endpoint_namespace": llm_endpoint_namespace(settings.llm_api_base or ""),
                     "stats": llm_stats,
+                    "truncated_excerpts": truncated_excerpts,
                 }
             else:
                 report = evaluate_l1_snapshot(snapshot, args.query)
@@ -904,7 +922,8 @@ def main() -> int:
         model = settings.llm_model
         api_base = settings.llm_api_base or ""
         classify, llm_stats = make_llm_classifier(model, api_base)
-        metrics = evaluate(rows, classify)
+        llm_rows, truncated_excerpts = prepare_llm_rows(rows)
+        metrics = evaluate(llm_rows, classify)
         buckets = error_buckets(metrics["results"])  # type: ignore[arg-type]
         write_llm_report(
             dataset,
@@ -912,11 +931,12 @@ def main() -> int:
             buckets,
             model,
             llm_stats,
-            len(rows),
+            len(llm_rows),
             selection,
             STANCE_PROMPT_FINGERPRINT,
             llm_endpoint_namespace(api_base),
             repro_command,
+            truncated_excerpts=truncated_excerpts,
         )
     else:
         metrics = evaluate(rows, lambda text: classify_stance(text).stance)

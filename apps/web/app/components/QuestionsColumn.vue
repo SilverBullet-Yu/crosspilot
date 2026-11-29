@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
-import type { CrossSourceComparison, EvidenceQuestion } from "../composables/useEvidence"
+import type { CrossSourceComparison, EvidenceQuestion } from "../utils/evidence-envelope"
 import type { ValidationPlan } from "../utils/validation-plan"
 
 const props = defineProps<{
@@ -19,11 +19,11 @@ const COMPARISON_STATUS_LABELS: Record<CrossSourceComparison["status"], string> 
 
 type AdviceSection = "questions" | "interview" | "prototype" | "ab"
 const activeSection = ref<AdviceSection>("questions")
-const sections: Array<{ id: AdviceSection; label: string }> = [
-  { id: "questions", label: "待验证问题" },
-  { id: "interview", label: "访谈" },
-  { id: "prototype", label: "原型测试" },
-  { id: "ab", label: "A/B" },
+const sections: Array<{ id: AdviceSection; label: string; panelId: string }> = [
+  { id: "questions", label: "待验证问题", panelId: "qcol-panel-questions" },
+  { id: "interview", label: "访谈", panelId: "qcol-panel-interview" },
+  { id: "prototype", label: "原型测试", panelId: "qcol-panel-prototype" },
+  { id: "ab", label: "A/B", panelId: "qcol-panel-ab" },
 ]
 
 interface SourcePart {
@@ -44,14 +44,18 @@ function segmentLayer(segment: string): "L1" | "L2" | "L3" | null {
 /** 把 URL 与普通文本拆开，来源链接可点击，其他来源说明保持纯文本。 */
 function sourceParts(segment: string): SourcePart[] {
   const parts: SourcePart[] = []
+  const seen = new Set<string>()
   const re = /https?:\/\/[^\s；;]+/gi
   let cursor = 0
   for (const match of segment.matchAll(re)) {
     const index = match.index ?? 0
     const raw = match[0]
-    const url = raw.replace(/[),.]+$/, "")
+    const url = raw.replace(/[),.，。：:]+$/, "")
     if (index > cursor) parts.push({ text: segment.slice(cursor, index) })
-    parts.push({ text: url, url })
+    if (!seen.has(url)) {
+      parts.push({ text: url, url })
+      seen.add(url)
+    }
     cursor = index + raw.length
   }
   if (cursor < segment.length) parts.push({ text: segment.slice(cursor) })
@@ -59,8 +63,10 @@ function sourceParts(segment: string): SourcePart[] {
 }
 
 function comparisonRef(ref: string): { label: string; url: string } {
-  const match = ref.match(/^(.*?): (https?:\/\/.*)$/)
-  return match ? { label: match[1] || "原文出处", url: match[2] || "" } : { label: ref, url: "" }
+  const match = ref.match(/^(.*?):\s*(https?:\/\/.*)$/)
+  if (!match) return { label: ref, url: "" }
+  const label = match[1] || "原文出处"
+  return { label: /^https?:\/\//.test(label) ? "原文出处" : label, url: match[2] || "" }
 }
 
 const comparisonView = computed(() => {
@@ -153,21 +159,14 @@ const questionViews = computed(() =>
       <p class="qcol__comparison-question"><strong>要追问：</strong>{{ comparisonView.question }}</p>
     </section>
 
-    <div class="qcol__tabs" role="tablist" aria-label="验证建议类型">
-      <button
-        v-for="section in sections"
-        :id="`qcol-tab-${section.id}`"
-        :key="section.id"
-        type="button"
-        role="tab"
-        :aria-selected="activeSection === section.id"
-        :aria-controls="`qcol-panel-${section.id}`"
-        :class="{ active: activeSection === section.id }"
-        @click="activeSection = section.id"
-      >
-        {{ section.label }}
-      </button>
-    </div>
+    <CpTabs
+      class="qcol__tabs"
+      id-prefix="qcol"
+      :items="sections"
+      :model-value="activeSection"
+      label="验证建议类型"
+      @update:model-value="activeSection = $event as AdviceSection"
+    />
 
     <section
       id="qcol-panel-questions"

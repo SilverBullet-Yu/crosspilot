@@ -6,7 +6,7 @@
  * （decideFromVotes 与工作台兜底判定共用一份，ADR-0005），不编造任何数字。
  * 兼容旧深链：/?scenario=x 直达工作台对应场景（2026-11-22 多页化前的 URL 形态）。
  */
-import { decideFromVotes, DECISION_LABEL } from "../composables/useEvidence"
+import { decideFromVotes, DECISION_LABEL } from "../utils/evidence-envelope"
 
 const route = useRoute()
 
@@ -35,6 +35,7 @@ const SOURCE_LAYERS = [
 const ACTIONS = [
   { tag: "已有有限支持", tone: "ok", action: "扩大样本复核后，再写入详情页卖点" },
   { tag: "样本分歧", tone: "bad", action: "先验证冲突维度，不急于修改详情页" },
+  { tag: "多数反馈反对", tone: "bad", action: "定位反对维度，修正或暂停该卖点" },
   { tag: "缺少有效数据", tone: "warn", action: "启动用户访谈与评论补样" },
 ] as const
 

@@ -716,6 +716,20 @@ def test_reviewed_snapshot_requires_matching_parent_and_scope(tmp_path: Path) ->
             source_snapshot_sha256=parent_digest,
             versioned=True,
         )
+    with pytest.raises(L1ImportError, match="删除父快照评论"):
+        write_snapshot(
+            reviewed[:-1],
+            **kwargs,
+            source_snapshot_sha256=parent_digest,
+            versioned=True,
+        )
+    with pytest.raises(L1ImportError, match="新增父快照之外的评论"):
+        write_snapshot(
+            [*reviewed, replace(reviewed[0], review_id="review-added")],
+            **kwargs,
+            source_snapshot_sha256=parent_digest,
+            versioned=True,
+        )
 
 
 def test_snapshot_loader_rejects_tampering(tmp_path: Path) -> None:

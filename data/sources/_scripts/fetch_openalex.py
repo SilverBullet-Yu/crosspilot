@@ -25,6 +25,7 @@ from urllib.parse import quote
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import (
+    WINDOW_YEARS,
     Provenance,
     fetch,
     save_raw,
@@ -37,6 +38,8 @@ BASE = "https://api.openalex.org/works"
 PER_PAGE = 100
 PAGE_LIMIT = 100  # 来源声明的单次上限，用于截断自检
 MAX_PAGES = 5     # 每个主题最多取 500 条，够做方法论引用
+MIN_YEAR = int(WINDOW_YEARS[0])
+MAX_YEAR = int(WINDOW_YEARS[-1])
 
 TOPICS = {
     "cross_cultural_consumer_perception": "cross-cultural consumer perception",
@@ -82,7 +85,7 @@ def row_from_work(topic_key: str, work: dict) -> list[object] | None:
     """单条 work -> 主表行；窗口外或无 ID 返回 None。"""
     wid = work.get("id", "")
     year = work.get("publication_year")
-    if not wid or year is None or not 2021 <= year <= 2026:
+    if not wid or year is None or not MIN_YEAR <= year <= MAX_YEAR:
         return None
     topic = (work.get("topics") or [{}])[0].get("display_name", "")
     return [
@@ -136,7 +139,7 @@ def main() -> int:
         pages_saved = 0
         for page in range(1, MAX_PAGES + 1):
             url = (f"{BASE}?search={quote(query)}"
-                   f"&filter=publication_year:2021-2026"
+                   f"&filter=publication_year:{MIN_YEAR}-{MAX_YEAR}"
                    f"&per_page={PER_PAGE}&page={page}&select={SELECT}")
             body = fetch(url, source="openalex", prov=prov, timeout=90,
                          backoff_s=3.0, note=f"{key} page={page}")

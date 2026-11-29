@@ -1,5 +1,7 @@
 # CrossPilot 2.0 — 数据源与交付形式清单
 
+> 历史规划与执行清单：当前事实以 `docs/status/STATUS.md`、`docs/requirements/prd/` 和各来源 README 为准；本文件保留用于追溯初始接入决策。
+
 核查日期 2026-11-18；接入优先级与扩展源核验 2026-11-20 ｜ 入库状态回填 2026-11-21 ｜ **2026-11-26 复核：OpenAlex 2,454（重抓漂移）、Amazon 6,146（按 review_id 去重）、许可原件与 GitHub public 仓库已就绪** ｜ 赛事提交规格以官网及实时技术指南为准
 
 ---
@@ -71,7 +73,7 @@
 | **Eurostat** | L3 | 开放 | 免费，免注册 | EU 27 国，年度 ICT 调查 | REST / SDMX 3.0 / JSON-stat；端点 `ec.europa.eu/eurostat/api/dissemination`；集 `isoc_ec_ib20`、`isoc_ec_ibuy`、`tgs00052` |
 | **Destatis GENESIS-Online** | L3 | DL-DE-BY 2.0 | 免费，免注册 | 德国官方统计 | RESTful/JSON；WADL `www-genesis.destatis.de/genesisWS/rest/2020/application.wadl`；区域级换域名 `regionalstatistik.de` |
 | **OPUS ParaCrawl** | 辅助 | CC0-1.0 | 免费 | 42 语种 / 43 双语对，含中德英 | `pip install opustools` |
-| **知乎开放平台** | L2 | — | 1000 次/日/账号 | 站内搜索、全网搜索、热榜、直答 | `developer.zhihu.com` → 个人中心 → Access Secret |
+| **知乎开放平台** | L2 | — | 实测 10 次/日 | 站内搜索、全网搜索、热榜、直答 | `developer.zhihu.com` → 个人中心 → Access Secret |
 
 **Amazon Reviews 2023 优先锁定理由与可用品类**
 
@@ -226,7 +228,7 @@
 | 5 | GDELT 建德语品类报道时间线，验证 250 条截断 | GDELT | 数据 | ◐ **部分**：1,090 条，仅 2021H1–2022H2；4 窗触顶已记录 |
 | 6 | `opustools` 拉 zh-de / zh-en / de-en | OPUS ParaCrawl | 数据 | ☐ 端点已验证可达（206 ×3/3） |
 | 7 | 下载 USAGE + GERestaurant，建德语立场抽取双基准 | USAGE / GERestaurant | 数据 | ☑ **均已入库**（GERestaurant 3,078 / USAGE 1,233+25,292 span） |
-| 8 | 留存各源许可原件至 `data/licenses/` | 全部 | 合规 | ☑ **9 份许可原件 + README 索引已入库**（2026-11-23） |
+| 8 | 留存各源许可原件至 `data/licenses/` | 全部 | 合规 | ☑ **8 份许可原件 + README 索引已入库**（2026-11-23） |
 | 9 | 数据区结构校验接入 `scripts/check.sh` | — | 工程 | ☑ **9/9 来源合规**（含时间覆盖校验） |
 
 说明：OpenAlex 原列 P1（第 11 项），**实际用无 key 方式已完成入库 2,454 条**。
@@ -253,9 +255,9 @@
 
 | # | 事项 | 类别 | 完成 |
 |---|---|---|---|
-| 15 | 系统规则写死：L2/L3 不得单独支撑偏好结论 | 合规 | ☐ |
-| 16 | 文档写死：MARC 非商业边界 | 合规 | ☐ |
-| 17 | 代码写死：eBay 返回只进企业假设栏，不进消费者证据侧 | 合规 | ☐ |
-| 18 | 代码写死：DeepL Free 档调用前做个人数据检查 | 合规 | ☐ |
-| 19 | 作品说明附数据来源与许可表（含 6 项扩展源） | 交付 | ☐ |
-| 20 | 路演脚本加入分屏对比一屏 | 交付 | ☐ |
+| 15 | 系统规则写死：L2/L3 不得单独支撑偏好结论 | 合规 | ☑ 领域规则与回归测试已实现 |
+| 16 | 文档写死：MARC 非商业边界 | 合规 | ☑ CONSTRAINTS、注册表与许可说明已实现 |
+| 17 | 代码写死：eBay 返回只进企业假设栏，不进消费者证据侧 | 合规 | ☑ `assert_demand_side` 与测试已实现 |
+| 18 | 代码写死：DeepL Free 档调用前做个人数据检查 | 合规 | ☑ 配置闸门与测试已实现 |
+| 19 | 作品说明附数据来源与许可表（含 6 项扩展源） | 交付 | ☑ `data/sources/README.md` 与 `data/licenses/README.md` |
+| 20 | 路演脚本加入分屏对比一屏 | 交付 | ☑ `docs/demo/录屏脚本.md` |

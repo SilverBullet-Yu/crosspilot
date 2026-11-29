@@ -29,17 +29,19 @@ const error = ref("")
 const filter = ref<"pending" | "reviewed" | "all">("all")
 const claimFilter = ref("all")
 const searchQuery = ref("")
+const customClaimIds = ref<string[]>([])
 
 const l1Cards = computed(() => cards.value.filter((card) => card.level === "L1" && !card.is_demo_data))
 const claimOptions = computed(() => {
   const custom = l1Cards.value
     .map((card) => card.claim_id)
     .filter((claimId): claimId is string => Boolean(claimId) && claimId !== "unassigned")
-  return [...new Set(["capacity", "features", "price", ...custom])].sort()
+  return [...new Set(["capacity", "features", "price", ...customClaimIds.value, ...custom])].sort()
 })
 
 function reviewClaimId(card: ValidEvidenceCard): string {
-  return card.relevance === "irrelevant" ? "irrelevant" : card.claim_id || "unassigned"
+  const decision = decisionFor(card)
+  return decision.relevance === "irrelevant" ? "irrelevant" : decision.claim_id || "unassigned"
 }
 
 const reviewFilterOptions = computed(() => [
@@ -81,7 +83,7 @@ const reviewProgress = computed(() => {
   return progress
 })
 const visibleCards = computed(() =>
-  filterL1ReviewCards(l1Cards.value, claimFilter.value, searchQuery.value).filter((card) => {
+  filterL1ReviewCards(l1Cards.value, claimFilter.value, searchQuery.value, decisionFor).filter((card) => {
     if (filter.value === "all") return true
     return filter.value === "pending" ? needsAttention(card) : !needsAttention(card)
   }),
@@ -117,7 +119,23 @@ function loadDrafts() {
   }
 }
 
+function loadCustomClaimIds() {
+  try {
+    const workspace = JSON.parse(localStorage.getItem(`crosspilot.workbench.real.${QUERY}`) ?? "{}") as {
+      hypotheses?: Array<{ id?: unknown }>
+    }
+    if (Array.isArray(workspace.hypotheses)) {
+      customClaimIds.value = workspace.hypotheses
+        .map((item) => item.id)
+        .filter((id): id is string => typeof id === "string" && /^[a-z0-9][a-z0-9_-]{0,63}$/.test(id))
+    }
+  } catch {
+    customClaimIds.value = []
+  }
+}
+
 onMounted(async () => {
+  loadCustomClaimIds()
   if (!apiConfigured.value) return
   loading.value = true
   error.value = ""
@@ -180,6 +198,7 @@ function exportReviewDocument() {
 }
 
 function clearDrafts() {
+  if (!window.confirm("确定清空当前快照版本的本机复核草稿？此操作无法撤销，也不会删除已导出的 JSON 或来源快照。")) return
   decisions.value = Object.fromEntries(
     l1Cards.value.map((card) => [
       card.review_id || card.source_url,
@@ -264,22 +283,20 @@ function clearDrafts() {
             </div>
           </header>
           <div class="review-page__tools">
-            <label class="trial__field">
-              <span>按卖点筛选</span>
+            <CpField label="按卖点筛选" class="trial__field">
               <select v-model="claimFilter">
                 <option v-for="item in reviewFilterOptions" :key="item.id" :value="item.id">
                   {{ item.label }}（{{ reviewProgress[item.id] }}）
                 </option>
               </select>
-            </label>
-            <label class="trial__field review-page__search">
-              <span>搜索原文 / 评论 ID / 来源</span>
+            </CpField>
+            <CpField label="搜索原文 / 评论 ID / 来源" class="trial__field review-page__search">
               <input v-model="searchQuery" type="search" placeholder="输入关键词，支持德语与评论 ID" />
-            </label>
+            </CpField>
             <CpButton variant="ghost" size="sm" @click="clearReviewFilters">清除筛选</CpButton>
           </div>
           <p class="trial__hint">当前显示 {{ visibleCards.length }} / {{ l1Cards.length }} 条评论。</p>
-          <div class="review-page__filters" role="tablist" aria-label="复核状态筛选">
+          <div class="review-page__filters" role="group" aria-label="复核状态筛选">
             <button
               v-for="item in ([
                 { id: 'pending', label: `待处理 ${pendingCount}` },
@@ -288,8 +305,7 @@ function clearDrafts() {
               ] as const)"
               :key="item.id"
               type="button"
-              role="tab"
-              :aria-selected="filter === item.id"
+              :aria-pressed="filter === item.id"
               :class="{ active: filter === item.id }"
               @click="filter = item.id"
             >
@@ -324,43 +340,46 @@ function clearDrafts() {
                 <span>我已人工复核这条评论</span>
               </label>
               <div class="review-card__grid">
-                <label class="trial__field">
-                  <span>相关性</span>
+                <CpField label="相关性" class="trial__field">
                   <select :value="decisionFor(card).relevance" @change="updateDecision(card, { relevance: ($event.target as HTMLSelectElement).value as 'relevant' | 'irrelevant' })">
                     <option value="relevant">相关</option>
                     <option value="irrelevant">不相关</option>
                   </select>
-                </label>
-                <label class="trial__field">
-                  <span>卖点归属</span>
+                </CpField>
+                <CpField label="卖点归属" class="trial__field">
                   <select :value="decisionFor(card).claim_id" @change="updateDecision(card, { claim_id: ($event.target as HTMLSelectElement).value })">
                     <option v-if="decisionFor(card).relevance === 'irrelevant'" value="">不填</option>
                     <option v-else value="unassigned">相关但未归属</option>
                     <option v-for="claimId in claimOptions" :key="claimId" :value="claimId">{{ claimId }}</option>
                   </select>
-                </label>
-                <label class="trial__field">
-                  <span>人工立场</span>
+                </CpField>
+                <CpField label="人工立场" class="trial__field">
                   <select :value="decisionFor(card).stance" @change="updateDecision(card, { stance: ($event.target as HTMLSelectElement).value as 'support' | 'oppose' | 'insufficient' })">
                     <option value="support">支持</option>
                     <option value="oppose">反对</option>
                     <option value="insufficient">无明确极性</option>
                   </select>
-                </label>
+                </CpField>
               </div>
-              <label class="trial__field review-card__note">
-                <span>复核说明（必填）</span>
+              <CpField
+                label="复核说明（必填）"
+                required
+                class="trial__field review-card__note"
+                :error="errorsFor(card).length ? `仍缺：${errorsFor(card).join('、')}` : undefined"
+                #default="{ inputId, 'described-by': describedBy, invalid, required }"
+              >
                 <textarea
+                  :id="inputId"
                   :value="decisionFor(card).note"
+                  :aria-describedby="describedBy"
+                  :aria-invalid="invalid"
+                  :aria-required="required"
                   rows="3"
                   maxlength="500"
                   placeholder="说明为什么支持、反对、不相关或未归属；不要填写个人信息"
                   @input="updateDecision(card, { note: ($event.target as HTMLTextAreaElement).value })"
                 />
-              </label>
-              <p v-if="errorsFor(card).length" class="review-card__error">
-                仍缺：{{ errorsFor(card).join("、") }}
-              </p>
+              </CpField>
             </article>
           </div>
         </section>

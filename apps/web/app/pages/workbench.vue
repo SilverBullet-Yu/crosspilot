@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { SCENARIOS, loadEvidenceEnvelope } from "../composables/useEvidence"
-import type { ScenarioId, EvidenceEnvelope } from "../composables/useEvidence"
+import type { ScenarioId } from "../composables/useEvidence"
+import type { EvidenceEnvelope } from "../utils/evidence-envelope"
 import { HYPOTHESES, createCustomHypothesis, groupCardsByHypothesis, STATUS_META } from "../utils/hypotheses"
 import type { HypothesisStatus } from "../utils/hypotheses"
 import { SAMPLING_BIAS, buildValidationPlan } from "../utils/validation-plan"
@@ -39,6 +40,8 @@ const searchQuery = ref("旅行收纳包")
 const activeHypothesisId = ref(HYPOTHESES[0]?.id ?? "")
 const hypotheses = ref(HYPOTHESES.map((hypothesis) => ({ ...hypothesis, keywords: [...hypothesis.keywords] })))
 const mobilePanel = ref<"hypotheses" | "evidence" | "actions">("evidence")
+const isMobile = ref(false)
+let mobileMedia: MediaQueryList | null = null
 const tourStep = ref<number | null>(null)
 const TOUR_KEY = "crosspilot.workbench.tour.v1"
 const copyFeedback = ref("")
@@ -52,6 +55,7 @@ const rounds = ref<ValidationRound[]>([])
 const roundDraft = ref<ValidationRound>(emptyValidationRound())
 const showRoundForm = ref(false)
 const roundFeedback = ref("")
+const storageError = ref("")
 const usePrototype = ref(false)
 const prototypeDraft = ref<PairedPrototypeObservation>(emptyPrototypeObservation())
 
@@ -127,7 +131,7 @@ function restoreWorkspace() {
       activeHypothesisId.value = saved.activeHypothesisId
     }
   } catch {
-    // Invalid or unavailable local storage must not block the workbench.
+    storageError.value = "本机工作区读取失败；已使用当前会话默认值。"
   }
 }
 
@@ -148,8 +152,9 @@ function persistWorkspace() {
         activeHypothesisId: activeHypothesisId.value,
       }),
     )
+    storageError.value = ""
   } catch {
-    // The current session still works when browser storage is unavailable.
+    storageError.value = "本机工作区保存失败；当前修改可能无法在刷新后恢复，请及时导出。"
   }
 }
 
@@ -312,6 +317,15 @@ function saveValidationRound() {
   } else {
     delete draftSource.prototype
   }
+  const requestedErrors = validationRoundErrors(draftSource)
+  if (requestedErrors.length) {
+    roundFeedback.value = requestedErrors.join("；")
+    return
+  }
+  if (draftSource.confirmation === "confirmed" && !canConfirmValidationRound(draftSource)) {
+    roundFeedback.value = `还不能标记运营已确认，缺少：${missingValidationRoundFields(draftSource).join("、")}`
+    return
+  }
   const draft = normalizeValidationRound(draftSource)
   const errors = validationRoundErrors(draft)
   if (errors.length) {
@@ -331,6 +345,10 @@ function saveValidationRound() {
     id: draft.id || `round-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
   }
   const index = rounds.value.findIndex((round) => round.id === saved.id)
+  if (index < 0 && rounds.value.length >= 200) {
+    roundFeedback.value = "本机最多保存 200 轮；请先导出并归档历史轮次，再新增记录。"
+    return
+  }
   if (index >= 0) rounds.value[index] = saved
   else rounds.value.push(saved)
   try {
@@ -354,6 +372,10 @@ watch(
 )
 
 function addCustomHypothesis() {
+  if (hypotheses.value.filter((hypothesis) => hypothesis.custom).length >= 20) {
+    customError.value = "本机最多保存 20 条自定义假设；请先导出案例证据包，再新增记录。"
+    return
+  }
   try {
     const hypothesis = createCustomHypothesis(
       customTitle.value,
@@ -415,13 +437,27 @@ function onTourKeydown(event: KeyboardEvent) {
   if (event.key === "Escape" && tourStep.value !== null) finishTour()
 }
 
+function onMobileMediaChange(event: MediaQueryListEvent) {
+  isMobile.value = event.matches
+}
+
+function setMobilePanel(value: string) {
+  if (value === "hypotheses" || value === "evidence" || value === "actions") {
+    mobilePanel.value = value
+  }
+}
+
 onMounted(() => {
+  mobileMedia = window.matchMedia("(max-width: 760px)")
+  isMobile.value = mobileMedia.matches
+  mobileMedia.addEventListener("change", onMobileMediaChange)
   restoreWorkspace()
   storageReady.value = true
   try {
     rounds.value = normalizeValidationRounds(JSON.parse(localStorage.getItem(VALIDATION_ROUNDS_KEY) ?? "[]"))
   } catch {
     rounds.value = []
+    storageError.value = "本机验证轮次读取失败；已使用空列表。"
   }
   const hashId = window.location.hash.replace(/^#hypo-/, "")
   if (hypotheses.value.some((hypothesis) => hypothesis.id === hashId)) selectHypothesis(hashId)
@@ -436,14 +472,15 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  mobileMedia?.removeEventListener("change", onMobileMediaChange)
   persistWorkspace()
   window.removeEventListener("keydown", onTourKeydown)
 })
 
 const mobileTabs = [
-  { id: "hypotheses", label: "产品与假设" },
-  { id: "evidence", label: "证据对照" },
-  { id: "actions", label: "验证建议" },
+  { value: "hypotheses", label: "产品与假设", panelId: "wb-panel-hypotheses" },
+  { value: "evidence", label: "证据对照", panelId: "wb-panel-evidence" },
+  { value: "actions", label: "验证建议", panelId: "wb-panel-actions" },
 ] as const
 
 const generatedShort = computed(() => {
@@ -506,9 +543,9 @@ const ACTION_COPY: Record<HypothesisStatus, { title: string; description: string
 const actionCopy = computed(() => ACTION_COPY[activeView.value?.status ?? "insufficient"])
 const actionItems = computed(() => activePlan.value?.nextSteps ?? [])
 
-const actionKey = (index: number) => `${activeHypothesisId.value}:${index}`
+const actionKey = (action: string) => `${activeHypothesisId.value}:${action}`
 const completedActionCount = computed(
-  () => actionItems.value.filter((_, index) => checkedActions[actionKey(index)]).length,
+  () => actionItems.value.filter((item) => checkedActions[actionKey(item)]).length,
 )
 
 const planText = computed(() => {
@@ -558,7 +595,7 @@ const planText = computed(() => {
       : []),
     "",
     "八、下一步行动",
-    ...actionItems.value.map((item, index) => `${checkedActions[actionKey(index)] ? "[x]" : "[ ]"} ${item}`),
+    ...actionItems.value.map((item) => `${checkedActions[actionKey(item)] ? "[x]" : "[ ]"} ${item}`),
   ].join("\n")
 })
 
@@ -689,6 +726,7 @@ useHead({ title: "卖点验证工作台 · CrossPilot 2.0" })
           </form>
         </div>
       </header>
+      <p v-if="storageError" class="wb__round-feedback" role="alert">{{ storageError }}</p>
 
       <div v-if="pending" class="statebox">正在加载证据…</div>
       <div v-else-if="error" class="statebox statebox--error">
@@ -730,29 +768,22 @@ useHead({ title: "卖点验证工作台 · CrossPilot 2.0" })
           }}
         </CpNotice>
 
-        <div class="wb__mobile-tabs" role="tablist" aria-label="工作台面板">
-          <button
-            v-for="tab in mobileTabs"
-            :id="`wb-tab-${tab.id}`"
-            :key="tab.id"
-            type="button"
-            role="tab"
-            :aria-selected="mobilePanel === tab.id"
-            :aria-controls="`wb-panel-${tab.id}`"
-            :class="{ active: mobilePanel === tab.id }"
-            @click="mobilePanel = tab.id"
-          >
-            {{ tab.label }}
-          </button>
-        </div>
+        <CpTabs
+          class="wb__mobile-tabs"
+          id-prefix="wb"
+          :items="mobileTabs"
+          :model-value="mobilePanel"
+          label="工作台面板"
+          @update:model-value="setMobilePanel"
+        />
 
         <div class="wb__workbench">
           <aside
             id="wb-panel-hypotheses"
             class="wb__panel wb__hypotheses"
             :class="{ 'is-mobile-active': mobilePanel === 'hypotheses', 'is-tour-active': tourStep === 0 }"
-            role="tabpanel"
-            aria-labelledby="wb-tab-hypotheses"
+            :role="isMobile ? 'tabpanel' : 'region'"
+            :aria-labelledby="isMobile ? 'wb-tab-hypotheses' : undefined"
           >
             <header class="wb__panel-head">
               <h2>产品与假设</h2>
@@ -834,8 +865,8 @@ useHead({ title: "卖点验证工作台 · CrossPilot 2.0" })
             id="wb-panel-evidence"
             class="wb__panel wb__evidence"
             :class="{ 'is-mobile-active': mobilePanel === 'evidence', 'is-tour-active': tourStep === 1 }"
-            role="tabpanel"
-            aria-labelledby="wb-tab-evidence"
+            :role="isMobile ? 'tabpanel' : 'region'"
+            :aria-labelledby="isMobile ? 'wb-tab-evidence' : undefined"
           >
             <header class="wb__panel-head">
               <h2>证据对照</h2>
@@ -892,8 +923,8 @@ useHead({ title: "卖点验证工作台 · CrossPilot 2.0" })
             id="wb-panel-actions"
             class="wb__panel wb__actions"
             :class="{ 'is-mobile-active': mobilePanel === 'actions', 'is-tour-active': tourStep === 2 }"
-            role="tabpanel"
-            aria-labelledby="wb-tab-actions"
+            :role="isMobile ? 'tabpanel' : 'region'"
+            :aria-labelledby="isMobile ? 'wb-tab-actions' : undefined"
           >
             <header class="wb__panel-head">
               <h2>下一步验证建议</h2>
@@ -916,8 +947,8 @@ useHead({ title: "卖点验证工作台 · CrossPilot 2.0" })
                   <h3>下一步行动</h3>
                   <span class="num">{{ completedActionCount }} / {{ actionItems.length }}</span>
                 </div>
-                <label v-for="(item, index) in actionItems" :key="item" class="wb__action-check">
-                  <input v-model="checkedActions[actionKey(index)]" type="checkbox" />
+                <label v-for="item in actionItems" :key="item" class="wb__action-check">
+                  <input v-model="checkedActions[actionKey(item)]" type="checkbox" />
                   <span>{{ item }}</span>
                 </label>
                 <p class="wb__action-hint">假设编辑与勾选自动保存在本机浏览器；不代表已完成真人试用。</p>

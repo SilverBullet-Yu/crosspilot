@@ -99,6 +99,31 @@ def raw_provenance(out_dir: Path, source: str, files: list[Path]) -> None:
               f"{path.name}")
 
 
+def existing_manifest(out_dir: Path) -> dict[str, object]:
+    path = out_dir / "manifest.json"
+    if not path.exists():
+        return {}
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return payload if isinstance(payload, dict) else {}
+
+
+def has_online_provenance(out_dir: Path) -> bool:
+    path = out_dir / "provenance.csv"
+    if not path.exists():
+        return False
+    try:
+        with path.open(encoding="utf-8", newline="") as fh:
+            return any(
+                row.get("url") and row.get("http_status") != "FROM_RAW"
+                for row in csv.DictReader(fh)
+            )
+    except (OSError, csv.Error):
+        return False
+
+
 def rebuild_openalex() -> int:
     """从每页 raw 重建 OpenAlex 主表（修复 D-04 的离线可重建性）。
 
@@ -137,11 +162,19 @@ def rebuild_openalex() -> int:
         metas[key] = {"query": query, "api_total_in_window": total,
                       "rows_kept": got, "raw_pages_saved": pages}
 
+    if missing:
+        print(f"[openalex] 缺 {len(missing)} 个 raw 页：{missing[:5]}"
+              f"{'…' if len(missing) > 5 else ''}；拒绝发布不完整主表")
+        return -1
+
     write_csv(out / OPENALEX_TABLE, OPENALEX_HEADER, openalex_sort_rows(rows))
     raw_provenance(out, "openalex", used)
     pages_total = sum(int(m["raw_pages_saved"]) for m in metas.values())  # type: ignore[arg-type]
     expected = len(OPENALEX_TOPICS) * OPENALEX_MAX_PAGES
+    previous_manifest = existing_manifest(out)
+    online_provenance = has_online_provenance(out)
     write_manifest(out, {
+        **previous_manifest,
         "source": "openalex", "tier": "L3", "license": "open",
         "requires_credential": False,
         "page_limit": 100, "per_page": 100, "max_pages": OPENALEX_MAX_PAGES,
@@ -157,16 +190,13 @@ def rebuild_openalex() -> int:
         "sampling_note": ("每主题按相关性取前 500 条，属方法论样本，"
                           "不是文献计量普查；api_total_in_window 为命中总数"),
         "rebuilt_from_raw": True,
-        "provenance_online_lost": True,
+        "provenance_online_lost": not online_provenance,
         "provenance_note": (
-            "历史上 rebuild_from_raw 曾把 FROM_RAW 留痕写进 provenance.csv，"
-            "覆盖了首轮在线抓取的 URL、状态码与耗时（含 429 限速记录），"
-            "已不可恢复；当前 provenance.csv 仅保证 raw 文件哈希可核验。"
-            "脚本已改为把重建留痕另存 provenance_from_raw.csv，不再覆盖（D-08）"),
+            "在线 URL、状态码与耗时留痕已保留"
+            if online_provenance
+            else "未发现在线留痕；当前 provenance.csv 仅保证 raw 文件哈希可核验"
+        ),
     })
-    if missing:
-        print(f"[openalex] 缺 {len(missing)} 个 raw 页：{missing[:5]}"
-              f"{'…' if len(missing) > 5 else ''}")
     print(f"[openalex] {pages_total}/{expected} 页 -> {len(rows)} 条")
     return len(rows)
 
@@ -284,7 +314,10 @@ def rebuild_gdelt() -> int:
                "domain", "source_country", "language", "url", "citation"],
               sorted(rows, key=lambda r: (r[0], r[3])))
     raw_provenance(out, "gdelt", files)
+    previous_manifest = existing_manifest(out)
+    online_provenance = has_online_provenance(out)
     write_manifest(out, {
+        **previous_manifest,
         "source": "gdelt_doc", "tier": "L3",
         "license": "unrestricted use with attribution",
         "requires_credential": False, "citation_required": citation,
@@ -308,18 +341,17 @@ def rebuild_gdelt() -> int:
             "en_luggage_de_src/2022H1": 3, "en_luggage_de_src/2022H2": 11,
         },
         "rebuilt_from_raw": True,
-        "provenance_online_lost": True,
+        "provenance_online_lost": not online_provenance,
         "provenance_note": (
-            "历史上 rebuild_from_raw 曾把 FROM_RAW 留痕写进 provenance.csv，"
-            "覆盖了首轮在线抓取的 URL、状态码与耗时（含 429 限速记录），"
-            "已不可恢复；当前 provenance.csv 仅保证 raw 文件哈希可核验。"
-            "脚本已改为把重建留痕另存 provenance_from_raw.csv，不再覆盖（D-08）"),
+            "在线 URL、状态码与耗时留痕已保留"
+            if online_provenance
+            else "未发现在线留痕；当前 provenance.csv 仅保证 raw 文件哈希可核验"
+        ),
     })
     print(f"[gdelt] {len(files)} 个窗口 -> {len(rows)} 条；触顶 {len(truncated)} 个")
     return len(rows)
 
 
 if __name__ == "__main__":
-    rebuild_safety_gate()
-    rebuild_gdelt()
-    rebuild_openalex()
+    results = [rebuild_safety_gate(), rebuild_gdelt(), rebuild_openalex()]
+    raise SystemExit(1 if any(result < 0 for result in results) else 0)

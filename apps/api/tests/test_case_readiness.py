@@ -455,13 +455,15 @@ def test_cli_require_trial_complete_rejects_decision_ready(tmp_path: Path) -> No
     ]
 
     ready = subprocess.run(
-        [*command, "--require-ready"], capture_output=True, text=True, check=False
+        [*command, "--require-ready"], capture_output=True, text=True, encoding="utf-8", check=False
     )
     assert ready.returncode == 0
+    assert json.loads(ready.stdout)["level"] == "decision_ready"
     incomplete = subprocess.run(
         [*command, "--require-trial-complete"],
         capture_output=True,
         text=True,
+        encoding="utf-8",
         check=False,
     )
     assert incomplete.returncode == 1
@@ -474,6 +476,7 @@ def test_cli_require_trial_complete_rejects_decision_ready(tmp_path: Path) -> No
         [*command, "--require-trial-complete"],
         capture_output=True,
         text=True,
+        encoding="utf-8",
         check=False,
     )
     assert complete.returncode == 0

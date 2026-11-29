@@ -54,6 +54,8 @@ def render(readiness: object) -> str:
 
 
 def main() -> None:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description="真实商品案例就绪度审计")
     parser.add_argument("--query", required=True)
     parser.add_argument("--snapshot-dir", type=Path, default=L1_SNAPSHOT_DIR)

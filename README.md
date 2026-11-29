@@ -47,7 +47,7 @@ CrossPilot 帮准备进入德国市场的中国消费品牌，在商品详情页
 
 ## 快速使用
 
-要求：Python 3.12+、Node.js 20+、Git Bash（Windows）。
+要求：Python 3.12+、Node.js `^22.22.3 || ^24.15.0 || >=26.0.0`、Git Bash（Windows）。
 
 ```bash
 git clone https://github.com/SilverBullet-Yu/crosspilot.git
@@ -102,7 +102,7 @@ bash scripts/check.sh      # ruff + mypy + 后端测试 + 9 个数据源校验
 bash scripts/check_web.sh  # 前端生产构建 + 100 项 SSR 断言
 ```
 
-> 克隆后若数据区校验提示缺少 MARC 主表，属预期：该数据依许可禁再发布，不随仓库分发。
+> 克隆后完整数据自检可能提示两类预期缺项：MARC 主表因许可禁再发布、不随仓库分发；OpenAlex `raw/` 页面默认不入库，质量校验会报告无法独立复核。它们不代表已跟踪主表损坏，但公开检出不能完成全部 raw 完整性验证。
 
 ## 更多资料
 

@@ -30,13 +30,11 @@
 
 中断恢复：已落盘且大小与镜像一致的原始文件直接跳过；探测结论缓存在
 raw/probe_summary.json，存在且结论齐备即不再重复探测；主表每次从本地
-raw 重建。provenance.csv 按 URL 去重合并（保留最新一次调用），重跑不丢
-历史留痕。
+raw 重建。provenance.csv 追加每次调用，保留全部重试与重跑历史。
 """
 
 from __future__ import annotations
 
-import csv
 import hashlib
 import json
 import re
@@ -55,6 +53,7 @@ from common import (
     WINDOW_START,
     Call,
     Provenance,
+    atomic_write_bytes,
     now_utc,
     write_csv,
     write_manifest,
@@ -367,12 +366,12 @@ def download_shard(url: str, dest: Path, *, prov: Provenance,
     body = mirror_get(url, prov=prov, note=note, timeout=600)
     if body is None:
         return False
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    dest.write_bytes(body)
+    if expected_size > 0 and len(body) != expected_size:
+        print(f"  [fail] {dest.name} 下载字节 {len(body)} 与清单 {expected_size} 不一致，拒绝替换")
+        return False
+    atomic_write_bytes(dest, body)
     print(f"  [ok] {dest.name} {len(body)} 字节"
-          + ("" if expected_size == 0 else
-             f"（镜像清单 {expected_size} 字节"
-             f"{'，一致' if len(body) == expected_size else '，不一致，须复核'}）"))
+          + ("" if expected_size == 0 else "（与镜像清单一致）"))
     return True
 
 
@@ -546,24 +545,8 @@ def build_main_table() -> tuple[dict[str, object], dict[str, int], float]:
 
 
 def write_provenance_merged(prov: Provenance) -> Path:
-    """provenance 按 URL 去重合并（保留最新一次调用），重跑不丢历史留痕。"""
-    path = OUT / "provenance.csv"
-    header = ["source", "url", "http_status", "bytes", "elapsed_s",
-              "sha256", "fetched_at_utc", "note"]
-    merged: dict[str, list[str]] = {}
-    if path.exists():
-        with path.open(encoding="utf-8") as fh:
-            for row in csv.reader(fh):
-                if len(row) >= 8 and row[0] != "source":
-                    merged[row[1]] = row
-    for c in prov.calls:
-        merged[c.url] = [c.source, c.url, str(c.http_status), str(c.bytes_len),
-                         f"{c.elapsed_s:.2f}", c.sha256, c.fetched_at, c.note]
-    with path.open("w", newline="", encoding="utf-8") as fh:
-        w = csv.writer(fh)
-        w.writerow(header)
-        w.writerows(merged.values())
-    return path
+    """追加本次调用，保留全部重试与重跑历史。"""
+    return prov.write()
 
 
 def main() -> int:

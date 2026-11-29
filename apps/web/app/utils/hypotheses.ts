@@ -6,8 +6,8 @@
  * 旧响应才用同一门禁（去重后有极性样本 n≥30）在前端兜底。
  */
 import type { DecisionState, ValidEvidenceCard } from "./evidence-schema"
-import { DEFAULT_INFERENCE_NOTE, decideFromVotes } from "../composables/useEvidence"
-import type { ClaimDecisionSummary } from "../composables/useEvidence"
+import { DEFAULT_INFERENCE_NOTE, decideFromVotes } from "./evidence-envelope.ts"
+import type { ClaimDecisionSummary } from "./evidence-envelope"
 
 export interface Hypothesis {
   id: string
@@ -131,7 +131,8 @@ export function matchHypothesis(
 
 /** 旧响应兜底：仅 L1 簇代表计数，门禁与区间规则复用唯一公式。 */
 function fallbackClaimDecision(hypothesisId: string, cards: ValidEvidenceCard[]): ClaimDecisionSummary {
-  const l1 = cards.filter((card) => card.level === "L1")
+  const hasRealL1 = cards.some((card) => card.level === "L1" && !card.is_demo_data)
+  const l1 = cards.filter((card) => card.level === "L1" && (!hasRealL1 || !card.is_demo_data))
   const canonical = l1.filter((card) => card.dedup?.is_canonical !== false)
   const support = canonical.filter((card) => card.stance === "support").length
   const oppose = canonical.filter((card) => card.stance === "oppose").length

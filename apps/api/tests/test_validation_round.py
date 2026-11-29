@@ -292,7 +292,11 @@ def test_rejects_invalid_round_fields(field: str, value: object) -> None:
 
 @pytest.mark.parametrize(
     "text",
-    ["联系 test@example.com", "电话 +49 170 1234567"],
+    [
+        "联系 test@example.com",
+        "电话 +49 170 1234567",
+        "Max Mustermann, Musterstrasse 12, 10115 Berlin",
+    ],
 )
 def test_rejects_contact_details(text: str) -> None:
     draft = _round()
@@ -322,6 +326,17 @@ def test_archive_round_trip_is_hash_stable_and_idempotent(tmp_path: Path) -> Non
     second_path = write_validation_round(records[0], tmp_path / "archive")
     assert second_path == path
     assert path.read_bytes() == first_bytes
+
+
+def test_corrupt_existing_archive_returns_controlled_error(tmp_path: Path) -> None:
+    record = parse_validation_rounds_document(_document(_round()))[0]
+    digest = validation_round_digest(record)
+    path = tmp_path / (
+        f"{record.createdAt[:10]}_{record.claimId}_{record.confirmation}_{digest[:12]}.json"
+    )
+    path.write_text("not-json", encoding="utf-8")
+    with pytest.raises(ValidationRoundError, match="无法读取"):
+        write_validation_round(record, tmp_path)
 
 
 def test_archive_loader_verifies_hashes(tmp_path: Path) -> None:

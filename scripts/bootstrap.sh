@@ -41,7 +41,8 @@ echo "==> 配置文件"
 
 echo "==> 前端依赖"
 if [ -f apps/web/package.json ]; then
-  (cd apps/web && npm install --silent)
+  node -e 'const [a,b,c]=process.versions.node.split(".").map(Number);const ok=(a===22&&(b>22||(b===22&&c>=3)))||(a===24&&(b>15||(b===15&&c>=0)))||a>=26;if(!ok){console.error("Node.js 需满足 ^22.22.3 || ^24.15.0 || >=26.0.0，当前 "+process.version);process.exit(1)}'
+  (cd apps/web && npm ci --silent)
 else
   echo "    跳过：apps/web 尚未初始化 Nuxt"
 fi

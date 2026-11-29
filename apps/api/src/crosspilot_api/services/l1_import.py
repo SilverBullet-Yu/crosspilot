@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import csv
 import hashlib
+import io
 import json
 import re
 from dataclasses import dataclass, replace
@@ -57,6 +58,20 @@ def sha256_file(path: Path) -> str:
         for chunk in iter(lambda: handle.read(1024 * 1024), b""):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def _snapshot_filename(query: str) -> str:
+    raw = query.strip()
+    cleaned = _ILLEGAL_FILENAME_RE.sub("_", raw) or "untitled"
+    reserved = cleaned.split(".", 1)[0].upper() in {
+        "CON", "PRN", "AUX", "NUL",
+        *(f"COM{i}" for i in range(1, 10)),
+        *(f"LPT{i}" for i in range(1, 10)),
+    }
+    if cleaned != raw or reserved or cleaned.endswith((".", " ")) or len(cleaned) > 80:
+        digest = hashlib.sha256(raw.encode("utf-8")).hexdigest()[:8]
+        cleaned = f"{cleaned[:80]}_{digest}"
+    return cleaned
 
 
 def snapshot_digest(payload: dict[str, object]) -> str:
@@ -494,18 +509,18 @@ def parse_import_document(
     return query, cards
 
 
-def load_import_payload(path: Path) -> object:
+def load_import_payload(path: Path, data: bytes | None = None) -> object:
+    body = data if data is not None else path.read_bytes()
     if path.suffix.lower() == ".json":
         try:
-            return json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, ValueError) as exc:
+            return json.loads(body.decode("utf-8"))
+        except (UnicodeDecodeError, ValueError) as exc:
             raise L1ImportError(f"无法读取 JSON: {exc}") from exc
     if path.suffix.lower() != ".csv":
         raise L1ImportError("仅支持 .json 或 .csv")
     try:
-        with path.open(encoding="utf-8-sig", newline="") as handle:
-            rows = list(csv.DictReader(handle))
-    except OSError as exc:
+        rows = list(csv.DictReader(io.StringIO(body.decode("utf-8-sig"), newline="")))
+    except (UnicodeDecodeError, csv.Error) as exc:
         raise L1ImportError(f"无法读取 CSV: {exc}") from exc
     return {"cards": rows}
 
@@ -604,6 +619,18 @@ def validate_review_lineage(
     if set(authorization_scope) != set(parent_scope):
         raise L1ImportError("复核回导不得扩大或改变来源快照的授权范围")
     parent_by_id = {card.review_id: card for card in parent_cards if card.review_id}
+    child_ids = {card.review_id for card in cards if card.review_id}
+    if child_ids != set(parent_by_id):
+        missing = sorted(set(parent_by_id) - child_ids)
+        added = sorted(child_ids - set(parent_by_id))
+        details = []
+        if missing:
+            details.append(f"删除父快照评论：{', '.join(missing[:5])}")
+        if added:
+            details.append(f"新增父快照之外的评论：{', '.join(added[:5])}")
+        raise L1ImportError(
+            "复核回导必须保留来源快照的全部 review_id（" + "；".join(details) + "）"
+        )
     immutable_fields = (
         "excerpt",
         "source_url",
@@ -682,7 +709,7 @@ def write_snapshot(
         },
         preserve_classification=True,
     )
-    filename = _ILLEGAL_FILENAME_RE.sub("_", query.strip()) or "untitled"
+    filename = _snapshot_filename(query)
     output_dir.mkdir(parents=True, exist_ok=True)
     now = datetime.now(UTC)
     payload: dict[str, object] = {
@@ -754,7 +781,7 @@ def load_l1_snapshot_data(
             (),
             "德国 L1 快照目录不存在；请先用 scripts/import_l1_reviews.py 导入授权评论。",
         )
-    filename = _ILLEGAL_FILENAME_RE.sub("_", query.strip()) or "untitled"
+    filename = _snapshot_filename(query)
     candidates: list[
         tuple[datetime, str, list[EvidenceCard], tuple[str, ...], str]
     ] = []
@@ -926,11 +953,9 @@ def main() -> None:
     args = parser.parse_args()
     authorization_scope = tuple(dict.fromkeys(args.authorization_scope))
     try:
-        try:
-            input_sha256 = sha256_file(args.input)
-        except OSError as exc:
-            raise L1ImportError(f"无法读取输入文件：{exc}") from exc
-        payload = load_import_payload(args.input)
+        input_bytes = args.input.read_bytes()
+        input_sha256 = hashlib.sha256(input_bytes).hexdigest()
+        payload = load_import_payload(args.input, input_bytes)
         query, cards = parse_import_document(
             payload,
             default_query=args.query,
@@ -980,6 +1005,8 @@ def main() -> None:
         )
     except L1ImportError as exc:
         parser.exit(2, f"导入失败：{exc}\n")
+    except OSError as exc:
+        parser.exit(2, f"无法读取输入文件：{exc}\n")
     print(
         f"已写入 {path}（{len(cards)} 条，仅本地快照，未上传；"
         f"input_sha256={input_sha256}；scope={','.join(authorization_scope)}）"

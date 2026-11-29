@@ -63,11 +63,12 @@ export function filterL1ReviewCards(
   cards: ValidEvidenceCard[],
   claimId: string,
   search: string,
+  decisionFor: (card: ValidEvidenceCard) => L1ReviewDecision = defaultL1ReviewDecision,
 ): ValidEvidenceCard[] {
   const query = search.trim().toLowerCase()
   return cards.filter((card) => {
-    const cardClaim =
-      card.relevance === "irrelevant" ? "irrelevant" : card.claim_id || "unassigned"
+    const decision = decisionFor(card)
+    const cardClaim = decision.relevance === "irrelevant" ? "irrelevant" : decision.claim_id || "unassigned"
     if (claimId !== "all" && cardClaim !== claimId) return false
     if (!query) return true
     return [card.excerpt, card.review_id, card.source_url, cardClaim].some(
@@ -120,14 +121,16 @@ export function buildL1ReviewDocument(
   for (const card of realCards) {
     if (!card.review_id) throw new Error("真实 L1 缺少 review_id")
     const decision = decisions[card.review_id]
-    if (decision?.reviewed) {
+    const reviewed = decision?.reviewed === true
+    if (reviewed) {
       const errors = l1ReviewErrors(decision)
       if (errors.length) throw new Error(`${card.review_id} 复核未完成：${errors.join("、")}`)
     }
     const terms = card.aspect_terms ?? []
     const sourceClaimId = card.claim_id
-    const effectiveClaimId =
-      decision?.relevance === "irrelevant" ? "" : decision?.claim_id ?? sourceClaimId
+    const effectiveClaimId = reviewed
+      ? decision.relevance === "irrelevant" ? "" : decision.claim_id
+      : sourceClaimId
     if (!terms.length || !sourceClaimId || effectiveClaimId !== sourceClaimId) continue
     if (["capacity", "features", "price", "unassigned"].includes(sourceClaimId)) {
       throw new Error("aspect_terms 只能归属于自定义卖点")
@@ -153,7 +156,9 @@ export function buildL1ReviewDocument(
       const reviewed = decision?.reviewed === true
       return {
         review_id: card.review_id,
-        claim_id: decision?.relevance === "irrelevant" ? "" : decision?.claim_id ?? card.claim_id,
+        claim_id: reviewed
+          ? decision.relevance === "irrelevant" ? "" : decision.claim_id
+          : card.claim_id,
         excerpt: card.excerpt,
         source_url: card.source_url,
         published_on: card.published_on,
@@ -162,10 +167,14 @@ export function buildL1ReviewDocument(
         source_id: card.source_id,
         authorization: card.authorization,
         authorization_ref: card.authorization_ref,
-        relevance: decision?.relevance ?? card.relevance ?? "relevant",
-        ...(reviewed
-          ? { stance: decision?.stance ?? card.stance, stance_note: decision?.note ?? "" }
-          : {}),
+        relevance: reviewed ? decision.relevance : card.relevance ?? "relevant",
+        stance: reviewed ? decision.stance : card.stance,
+        classification_method: reviewed ? "manual" : card.classification_method,
+        classification_note: reviewed ? decision.note : card.classification_note,
+        stance_votes: card.stance_votes,
+        annotator_agreement: reviewed ? decision.stance === card.stance_votes?.rule : card.annotator_agreement,
+        review_required: reviewed ? false : card.review_required,
+        review_reasons: reviewed ? ["人工复核已完成"] : card.review_reasons,
       }
     }),
   }

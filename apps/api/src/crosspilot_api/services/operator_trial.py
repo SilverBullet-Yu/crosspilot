@@ -11,10 +11,9 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 
 from ..config import REPO_ROOT
+from .pii import contains_pii
 
 DEFAULT_OUTPUT_DIR = REPO_ROOT / "data" / "operator_trials"
-_EMAIL_RE = re.compile(r"\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b", re.IGNORECASE)
-_PHONE_RE = re.compile(r"(?<!\d)(?:\+|00)\d[\d\s().-]{7,}\d")
 _REQUIRED_FIELDS = (
     "trialDate",
     "operatorRole",
@@ -62,8 +61,8 @@ def parse_operator_trial_document(payload: object) -> OperatorTrialRecord:
     if confirmation not in {"pending", "confirmed"}:
         raise OperatorTrialError("confirmation 仅允许 pending 或 confirmed")
     for field, value in values.items():
-        if _EMAIL_RE.search(value) or _PHONE_RE.search(value):
-            raise OperatorTrialError(f"{field} 含联系方式，请剔除后再导入")
+        if contains_pii(value):
+            raise OperatorTrialError(f"{field} 含个人信息或联系方式，请剔除后再导入")
     return OperatorTrialRecord(**values, confirmation=confirmation)
 
 

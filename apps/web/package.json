@@ -2,11 +2,15 @@
   "name": "crosspilot-web",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": "^22.22.3 || ^24.15.0 || >=26.0.0"
+  },
   "scripts": {
     "dev": "nuxt dev",
     "build": "nuxt build",
     "generate": "nuxt generate",
     "preview": "nuxt preview",
+    "typecheck": "tsc --noEmit",
     "postinstall": "nuxt prepare"
   },
   "dependencies": {
