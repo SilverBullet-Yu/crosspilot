@@ -22,7 +22,7 @@ const steps = [
 </script>
 
 <template>
-  <aside class="tour" role="dialog" aria-label="工作台使用引导" aria-live="polite">
+  <div class="tour" role="dialog" aria-label="工作台使用引导" aria-live="polite">
     <div class="tour__top">
       <span class="tour__badge">首次使用 · {{ props.step + 1 }} / 3</span>
       <button type="button" class="tour__close" aria-label="跳过引导" @click="emit('skip')">×</button>
@@ -39,5 +39,5 @@ const steps = [
         {{ props.step === 2 ? "开始验证" : "下一步" }} <span aria-hidden="true">→</span>
       </button>
     </div>
-  </aside>
+  </div>
 </template>

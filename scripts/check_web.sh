@@ -699,12 +699,20 @@ pages["landing"] = fetch("/")
 pages["history"] = fetch("/history")
 pages["review"] = fetch("/review")
 pages["ui"] = fetch("/ui")
+robots = fetch("/robots.txt")
+llms = fetch("/llms.txt")
 results: list[tuple[bool, str]] = []
 
 
 def check(ok: bool, label: str) -> None:
     results.append((ok, label))
 
+
+for name, html in pages.items():
+    check('lang="zh-CN"' in html, f"{name}: 文档语言为 zh-CN")
+    check('name="description"' in html and "CrossPilot" in html, f"{name}: 页面描述存在")
+check("User-agent: *" in robots and "Allow: /" in robots, "robots.txt 允许索引公开页面")
+check("# CrossPilot" in llms and "/workbench" in llms and "Evidence Boundaries" in llms, "llms.txt 提供页面入口与证据边界")
 
 r = pages["real"]
 check("每条卖点独立判定" in r, "real: 横幅按卖点独立判定")

@@ -447,11 +447,12 @@ function setMobilePanel(value: string) {
   }
 }
 
-onMounted(() => {
+onMounted(async () => {
   mobileMedia = window.matchMedia("(max-width: 760px)")
   isMobile.value = mobileMedia.matches
   mobileMedia.addEventListener("change", onMobileMediaChange)
   restoreWorkspace()
+  await nextTick()
   storageReady.value = true
   try {
     rounds.value = normalizeValidationRounds(JSON.parse(localStorage.getItem(VALIDATION_ROUNDS_KEY) ?? "[]"))
@@ -866,10 +867,10 @@ useHead({ title: "卖点验证工作台 · CrossPilot 2.0" })
             class="wb__panel wb__evidence"
             :class="{ 'is-mobile-active': mobilePanel === 'evidence', 'is-tour-active': tourStep === 1 }"
             :role="isMobile ? 'tabpanel' : 'region'"
-            :aria-labelledby="isMobile ? 'wb-tab-evidence' : undefined"
+            :aria-labelledby="isMobile ? 'wb-tab-evidence' : 'wb-evidence-title'"
           >
             <header class="wb__panel-head">
-              <h2>证据对照</h2>
+              <h2 id="wb-evidence-title">证据对照</h2>
               <span>{{ envelope.cards.length }} 张 · 原文 → 判断</span>
             </header>
             <div v-if="grouped" class="wb__evidence-body">
@@ -1055,7 +1056,6 @@ useHead({ title: "卖点验证工作台 · CrossPilot 2.0" })
                     <CpButton variant="ghost" size="sm" @click="showRoundForm = false">取消</CpButton>
                   </div>
                 </form>
-                <p v-if="roundFeedback" class="wb__round-feedback" role="status">{{ roundFeedback }}</p>
                 <div v-if="currentRounds.length" class="wb__round-list">
                   <article v-for="round in currentRounds" :key="round.id" class="wb__round-item">
                     <header>
@@ -1101,6 +1101,7 @@ useHead({ title: "卖点验证工作台 · CrossPilot 2.0" })
                   </article>
                 </div>
               </details>
+              <p v-if="roundFeedback" class="wb__round-feedback" role="status">{{ roundFeedback }}</p>
 
               <CpButton size="sm" class="wb__copy" @click="exportCasePackage">
                 导出案例证据包
