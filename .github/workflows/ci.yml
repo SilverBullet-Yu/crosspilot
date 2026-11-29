@@ -23,7 +23,7 @@ jobs:
           python -m pip install --require-hashes -r apps/api/requirements.lock
           python -m pip check
       - name: Lint
-        run: python -m ruff check apps/api scripts data/sources/_scripts
+        run: python -m ruff check --output-format=github apps/api scripts data/sources/_scripts
       - name: Type check
         run: mypy --config-file apps/api/pyproject.toml apps/api/src
         env:
