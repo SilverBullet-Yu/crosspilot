@@ -2,7 +2,7 @@
 
 适用场景：① 接入一批新爬取/新获取的外部数据；② 从演示态切换到投入使用（live / 提交评审）前做最终核对。
 
-> 最后核对：2026-11-28（GitHub public 仓库 `SilverBullet-Yu/crosspilot` 已推送 `main`，CI 首跑 success）
+> 最后核对：2026-11-30（GitHub public 仓库 `SilverBullet-Yu/crosspilot` 的 `main` 已推送并与 `origin/main` 同步，最新 CI `api` / `web` 均 success）
 
 > 本清单位于仓库内 `docs/checklists/`；文中 `apps/`、`docs/`、`data/`、`scripts/` 等路径均相对仓库根目录。
 
@@ -121,7 +121,7 @@
 
 - [ ] 证据不足渲染为独立空状态卡片；证据冲突左右并排原文（缺一即功能未完成）
 - [ ] `bash scripts/check.sh` 八道全绿；fresh clone 的 CI 使用 `validate_sources.py --public` 与 `validate_quality.py --public`，明确跳过 MARC 主表和未分发 raw，不把预期缺项当绿灯
-- [ ] `bash scripts/check_web.sh` 100 断言全绿；录屏/提交前必跑
+- [ ] `bash scripts/check_web.sh` 118 断言全绿；`apps/web` 下 `npm test` 48 项、`npm run test:e2e` 10 项通过；录屏/提交前必跑
 - [ ] 演示 Runbook（`docs/demo/演示说明.md`）三场景可达，截图与当前版本一致
 - [ ] GitHub public 仓库 `SilverBullet-Yu/crosspilot` 的 `main` 与本地一致，最近一次 push 的 CI 为 success
 - [ ] `../status/STATUS.md` 更新为当前状态（唯一事实来源，交班最后一件事）

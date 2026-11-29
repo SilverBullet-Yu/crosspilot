@@ -19,6 +19,15 @@ npm run test:e2e
 
 本地 `check.sh` 执行严格数据校验。公开仓库 CI 使用 `validate_sources.py --public` 与 `validate_quality.py --public`，明确跳过按许可不分发的 MARC 主表和未分发 raw，其余结构、覆盖与质量校验照常执行。
 
+## 当前验证基线
+
+- `check.sh`：八道全绿，Ruff、mypy strict（27 文件）、451 项 pytest、Schema、演示/fixtures 与 9 来源结构/时间/质量校验通过。
+- `check_web.sh`：vue-tsc、生产构建与 118/118 SSR 断言通过。
+- Vitest：48/48；Playwright Chromium E2E：10/10。
+- Lighthouse 桌面快照：可访问性、最佳实践、SEO、代理可访问性树均为 100。
+- CI 使用 `python -m ruff` 并输出 GitHub 注解；带 shebang 的 Python CLI 脚本必须在 Git 中保留可执行模式，否则 Linux Ruff `EXE001` 会失败。
+- `main` 与 `origin/main` 同步，最新 CI `api` / `web` 均 success；真实案例 readiness 仍为 `blocked`。
+
 ## 依赖与契约
 
 - Python 依赖由 `apps/api/requirements.lock` 固定版本与 SHA-256；bootstrap/CI 使用 `pip install --require-hashes` 安装并执行 `pip check`。
