@@ -17,6 +17,7 @@
 | `../apps/web/DESIGN.md` | 前端设计规范、组件状态与新增内容边界 |
 | `demo/` | 演示 Runbook、录屏脚本与验证日志 |
 | `devlog/` | 开发日志，赛事创作真实性佐证 |
+| `development.md` | 提交前自检、依赖锁、Schema 门禁与资源/版本边界 |
 
 ## 路径约定
 
