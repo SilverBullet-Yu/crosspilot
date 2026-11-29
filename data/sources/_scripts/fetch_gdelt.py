@@ -4,8 +4,8 @@
 - TLS 握手慢（9-13s），HTTP 超时须放宽到 90s+。
 - 官方说 1 req/5s，实测连续请求仍返回 429；本脚本固定 >=9s 间隔 + 退避重试。
 - 单查询上限 250 条；超过须切分时间窗，否则静默截断。
-- 长尾德语词（如 Reisetasche）近一月可能零命中，故按季度窗 + 宽品类词检索。
-时间窗：2021-2026，按季度切分（DOC 2.0 支持 startdatetime/enddatetime 回溯）。
+- 长尾德语词（如 Reisetasche）近一月可能零命中，故按半年窗 + 宽品类词检索。
+时间窗：由 common.py 的 WINDOW_YEARS 定义，按半年切分。
 许可：官方声明可无限制用于学术、商业、政府用途，须署名 The GDELT Project。
 """
 
@@ -19,6 +19,7 @@ from urllib.parse import quote
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import (
+    WINDOW_YEARS,
     Provenance,
     fetch,
     save_raw,
@@ -45,7 +46,7 @@ QUERIES = {
 }
 
 
-def half_years(start_year: int = 2021, end_year: int = 2026) -> list[tuple[str, str, str]]:
+def half_years(start_year: int = int(WINDOW_YEARS[0]), end_year: int = int(WINDOW_YEARS[-1])) -> list[tuple[str, str, str]]:
     """生成 (label, startdatetime, enddatetime)，按半年切。
 
     半年窗而非季度窗：GDELT 限速极严（实测需 25s 间隔），请求数必须压缩。
@@ -121,7 +122,7 @@ def main() -> int:
         print(f"  -> 取回 {kept} 条（{empty_windows}/{len(windows)} 个半年窗零命中）")
 
     write_csv(OUT / "gdelt_de_coverage_2021_2026.csv",
-              ["query_key", "query", "quarter", "seen_date_utc", "title",
+              ["query_key", "query", "half_year", "seen_date_utc", "title",
                "domain", "source_country", "language", "url", "citation"],
               sorted(rows, key=lambda r: (r[0], r[3])))
     prov.write()

@@ -33,6 +33,6 @@ a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499  CC0-1.0.txt
 384754b514042255c4542d51dc1e631da55c83c67d46a92b53b48a812d94be6b  gdelt-about-page.html
 ```
 
-## 使用约束要点（详见各源 README）- **marc**：许可文本本身可随仓库分发；其管辖的**数据本体禁再发布**（`.gitignore` 已排除 `data/sources/marc/*.csv`）。商业化路径启动即下线（`services/datasets.py:REGISTRY` 闸门 `commercial_ok=False`）。
+## 使用约束要点（详见各源 README）- **marc**：许可文本本身可随仓库分发；其管辖的**数据本体禁再发布**（`.gitignore` 已排除 `data/sources/marc/marc_reviews_de_*.csv`）。商业化路径启动即下线（`services/datasets.py:REGISTRY` 闸门 `commercial_ok=False`）。
 - **署名**：`eu_safety_gate` 须 "© European Union" + 提取日期；`eu_comext` 须 "Source: Eurostat (Comext), DS-045409, 提取日期"；`gdelt` 署名文本已逐行写入主表 CSV；`eurostat_isoc` 须 "Source: Eurostat" + 提取日期。
 - **基准语料**（`gerestaurant` / `usage_bielefeld` / `marc`）只作立场基线评测，不进证据卡；`gerestaurant` 禁止外推商品域；`usage_bielefeld` 登记保持 `community-free` 保守口径。

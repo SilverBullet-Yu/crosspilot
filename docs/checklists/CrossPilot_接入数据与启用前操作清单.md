@@ -119,7 +119,7 @@
 ### B5. 产品级强制项与最终验证
 
 - [ ] 证据不足渲染为独立空状态卡片；证据冲突左右并排原文（缺一即功能未完成）
-- [ ] `bash scripts/check.sh` 六道全绿（fresh clone 时 MARC 结构校验一道红属预期）
+- [ ] `bash scripts/check.sh` 六道全绿（fresh clone 时 MARC 主表与 OpenAlex raw 完整性校验可能因材料不入库而失败，须按 README 说明区分预期缺项）
 - [ ] `bash scripts/check_web.sh` 100 断言全绿；录屏/提交前必跑
 - [ ] 演示 Runbook（`docs/demo/演示说明.md`）三场景可达，截图与当前版本一致
 - [ ] GitHub public 仓库 `SilverBullet-Yu/crosspilot` 的 `main` 与本地一致，最近一次 push 的 CI 为 success

@@ -950,7 +950,7 @@
       "source": "L1: demo-support-2: https://example.com/crosspilot-demo/l1；demo-support-5: https://example.com/crosspilot-demo/l1; L2: demo-l2-price: https://example.com/crosspilot-demo/l2-price"
     }
   ],
-  "generated_at": "2026-11-28T07:48:17.749728Z",
+  "generated_at": "2026-11-28T17:59:37.576222Z",
   "decision": {
     "state": "supported",
     "gate_status": "pass",
@@ -1218,5 +1218,5 @@
     }
   ],
   "fixture_note": "由 scripts/gen_web_fixtures.py 从后端真实路由同源生成，勿手改；改 demo 数据或判定管道后重跑。",
-  "fixture_generated_at": "2026-11-28T07:48:17Z"
+  "fixture_generated_at": "2026-11-28T17:59:37Z"
 }

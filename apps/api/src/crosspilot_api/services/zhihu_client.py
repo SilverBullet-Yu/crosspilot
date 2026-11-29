@@ -102,9 +102,14 @@ _SELF_NAME_RE = re.compile(
     r"[A-Za-zÄÖÜäöüß][A-Za-zÄÖÜäöüß-]+(?:\s+[A-Za-zÄÖÜäöüß][A-Za-zÄÖÜäöüß-]+)+",
     re.IGNORECASE,
 )
+_DE_NAME_BEFORE_ADDRESS_RE = re.compile(
+    r"\b[A-ZÄÖÜ][A-Za-zÄÖÜäöüß-]+(?:\s+[A-ZÄÖÜ][A-Za-zÄÖÜäöüß-]+)+,\s+"
+    r"(?=[A-Za-zÄÖÜäöüß-]+(?:straße|strasse|str\.|weg|platz|allee|gasse|ring)\b)",
+    re.IGNORECASE,
+)
 _DE_STREET_RE = re.compile(
     r"\b[A-Za-zÄÖÜäöüß][A-Za-zÄÖÜäöüß-]*"
-    r"(?:straße|str\.|weg|platz|allee|gasse|ring)\s+\d+[a-z]?\b",
+    r"(?:straße|strasse|str\.|weg|platz|allee|gasse|ring)\s+\d+[a-z]?\b",
     re.IGNORECASE,
 )
 _DE_POSTAL_CITY_RE = re.compile(
@@ -127,6 +132,7 @@ def sanitize_excerpt(text: str) -> str:
     PII 剔除必须在截断前执行：若先截断，真实邮箱/电话可能留在窗口内。
     """
     plain = _HTML_TAG_RE.sub("", text)
+    plain = _DE_NAME_BEFORE_ADDRESS_RE.sub(_PERSON_PLACEHOLDER + " ", plain)
     plain = _DE_STREET_RE.sub(_PERSON_PLACEHOLDER, plain)
     plain = _DE_POSTAL_CITY_RE.sub(_PERSON_PLACEHOLDER, plain)
     plain = _SELF_NAME_RE.sub(_PERSON_PLACEHOLDER, plain)
@@ -138,7 +144,10 @@ def sanitize_excerpt(text: str) -> str:
 
 def _timestamp_to_date(seconds: int) -> date:
     """EditTime 秒级时间戳 → UTC 日期（快照卡 published_on）。"""
-    return datetime.fromtimestamp(seconds, tz=UTC).date()
+    try:
+        return datetime.fromtimestamp(seconds, tz=UTC).date()
+    except (OverflowError, OSError, ValueError) as exc:
+        raise ZhihuResponseError(f"EditTime 无法转换为日期: {seconds!r}") from exc
 
 
 def _parse_item(item: dict[str, Any]) -> ZhihuExtraction:
@@ -150,7 +159,7 @@ def _parse_item(item: dict[str, Any]) -> ZhihuExtraction:
     edit_time = item.get("EditTime")
     if not title or not url or not content_id or edit_time is None:
         raise ZhihuResponseError(f"搜索结果缺少必返字段（Title/Url/ContentID/EditTime）: {item!r}")
-    if not isinstance(edit_time, int):
+    if isinstance(edit_time, bool) or not isinstance(edit_time, int):
         raise ZhihuResponseError(f"EditTime 不是秒级时间戳: {edit_time!r}")
     excerpt = sanitize_excerpt(content_text)
     if not excerpt:
@@ -191,8 +200,10 @@ def _build_headers(secret: str) -> dict[str, str]:
     }
 
 
-def _check_payload(payload: dict[str, Any]) -> list[dict[str, Any]]:
+def _check_payload(payload: object) -> list[dict[str, Any]]:
     """校验业务错误码并返回 Items。错误码语义见模块 docstring。"""
+    if not isinstance(payload, dict):
+        raise ZhihuResponseError(f"响应顶层不是 JSON 对象: {payload!r}")
     code = payload.get("Code")
     message = str(payload.get("Message") or "")
     if code == 30001:
@@ -213,6 +224,8 @@ def _check_payload(payload: dict[str, Any]) -> list[dict[str, Any]]:
     items = data.get("Items")
     if not isinstance(items, list):
         raise ZhihuResponseError(f"响应 Data.Items 不是列表: {data!r}")
+    if any(not isinstance(item, dict) for item in items):
+        raise ZhihuResponseError(f"响应 Data.Items 含非对象元素: {data!r}")
     return items
 
 

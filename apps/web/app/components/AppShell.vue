@@ -8,6 +8,12 @@
 import ResearchGuide from "./ResearchGuide.vue"
 
 const route = useRoute()
+const router = useRouter()
+const config = useRuntimeConfig()
+const apiConfigured = computed(() => {
+  const base = String(config.public.apiBase ?? "").trim()
+  return Boolean(base) && base.toLowerCase() !== "fixtures"
+})
 
 defineProps<{ /** 顶栏面包屑当前页名 */ crumb: string }>()
 
@@ -25,8 +31,13 @@ const theme = ref<"day" | "night">("day")
 const isActive = (path: string) => route.path === path
 
 onMounted(() => {
+  let saved: string | null = null
+  try {
+    saved = localStorage.getItem("crosspilot-theme")
+  } catch {
+    saved = null
+  }
   const requested = route.query.theme
-  const saved = localStorage.getItem("crosspilot-theme")
   theme.value = requested === "day" || requested === "night"
     ? requested
     : saved === "day" || saved === "night"
@@ -38,15 +49,24 @@ onMounted(() => {
 function toggleTheme() {
   theme.value = theme.value === "day" ? "night" : "day"
   document.documentElement.dataset.theme = theme.value
-  localStorage.setItem("crosspilot-theme", theme.value)
+  try {
+    localStorage.setItem("crosspilot-theme", theme.value)
+  } catch {
+    // Theme still applies for the current session when storage is unavailable.
+  }
+  void router.replace({ path: route.path, query: { ...route.query, theme: theme.value } })
 }
 const modeLabel = computed(() => {
   if (route.path === "/review") return "L1 复核 · 本机保存"
   if (route.path === "/ui") return "设计系统 · 组件库"
+  if (route.path === "/history") return apiConfigured.value ? "真实 API · readiness 审计" : "本地记录 · fixtures 模式"
   if (route.path !== "/workbench") return "演示模式 · Mock 数据"
-  return String(route.query.scenario ?? "real") === "real"
-    ? "真实快照 · 本地数据"
-    : "演示模式 · Mock 数据"
+  if (!apiConfigured.value) {
+    return String(route.query.scenario ?? "real") === "real"
+      ? "真实快照 · 本地 fixtures"
+      : "演示模式 · Mock 数据"
+  }
+  return "真实 API · 德国市场"
 })
 </script>
 
@@ -113,7 +133,7 @@ const modeLabel = computed(() => {
         </NuxtLink>
       </nav>
 
-      <button type="button" class="side__guide-button" @click="guideOpen = true">
+      <button type="button" class="side__guide-button" aria-label="研究方法与规则" @click="guideOpen = true">
         <svg class="side__navicon" viewBox="0 0 16 16" aria-hidden="true">
           <path d="M3 2.5h7a2 2 0 0 1 2 2v9H5a2 2 0 0 1-2-2v-9Z" fill="none" stroke="currentColor" stroke-width="1.3" />
           <path d="M5 5h5M5 7.5h5M5 10h3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />

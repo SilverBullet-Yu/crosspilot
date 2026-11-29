@@ -25,6 +25,15 @@ def _load_eval_module():
 eval_module = _load_eval_module()
 
 
+def test_llm_rows_are_sanitized_and_truncated_before_classification() -> None:
+    rows = [("x" * 301, "support"), ("short", "oppose")]
+    prepared, truncated = eval_module.prepare_llm_rows(rows)
+    assert truncated == 1
+    assert len(prepared[0][0]) == 300
+    assert prepared[0][1] == "support"
+    assert prepared[1] == ("short", "oppose")
+
+
 def _manual_l1_card(
     index: int,
     *,

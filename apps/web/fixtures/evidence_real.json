@@ -244,7 +244,7 @@
       "source": "数据状态：德国 L1 未归属或零样本"
     }
   ],
-  "generated_at": "2026-11-28T07:48:17.732577Z",
+  "generated_at": "2026-11-28T17:59:37.559538Z",
   "decision": {
     "state": "insufficient",
     "gate_status": "no_l1",
@@ -256,7 +256,7 @@
     "n_insufficient": 0,
     "dedup_clusters": 0,
     "dedup_duplicated": 0,
-    "power_note": "去重后有极性样本 0 低于门禁 30，按口径强制 insufficient；补样至 30 后决定线为份额 ≥68%",
+    "power_note": "当前包络包含多个卖点或未归属评论，不生成跨卖点总体判定；请查看 claim_decisions。",
     "inference_note": "当前评论通常为非随机样本，Wilson 区间仅描述样本内不确定性，不能直接外推为总体消费者偏好。"
   },
   "claim_decisions": [
@@ -447,5 +447,5 @@
     }
   ],
   "fixture_note": "由 scripts/gen_web_fixtures.py 从后端真实路由同源生成，勿手改；改 demo 数据或判定管道后重跑。",
-  "fixture_generated_at": "2026-11-28T07:48:17Z"
+  "fixture_generated_at": "2026-11-28T17:59:37Z"
 }

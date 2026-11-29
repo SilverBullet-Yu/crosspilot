@@ -90,7 +90,7 @@ def _payload(items: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def _transport(
-    payload: dict[str, Any] | None = None,
+    payload: object | None = None,
     status_code: int = 200,
 ) -> httpx.MockTransport:
     body = payload if payload is not None else _payload([_item()])
@@ -116,7 +116,8 @@ def test_sample_snapshot_loads_and_matches_schema(
     import json
 
     doc = json.loads(SAMPLE_SNAPSHOT.read_text(encoding="utf-8"))
-    assert set(("generated_at_utc", "source_api", "cards")) <= set(doc)
+    assert set(("query", "generated_at_utc", "source_api", "cards")) <= set(doc)
+    assert doc["query"] == "旅行收纳包"
     assert doc["source_api"] == ZHIHU_SEARCH_URL
     assert doc["is_demo_data"] is True
     assert doc["cards"]
@@ -175,6 +176,27 @@ def test_snapshot_missing_returns_empty_with_notice(
     assert "capture_zhihu_snapshot.py" in notice
 
 
+def test_snapshot_zero_hits_returns_explicit_notice(
+    tmp_path: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import json
+
+    monkeypatch.setattr(zhihu_snapshot, "SNAPSHOT_DIR", tmp_path)
+    path = tmp_path / "zero.json"
+    path.write_text(json.dumps({
+        "query": "零命中",
+        "generated_at_utc": "2026-11-21T00:00:00Z",
+        "source_api": ZHIHU_SEARCH_URL,
+        "is_demo_data": False,
+        "empty_reason": "检索返回零条可用结果",
+        "cards": [],
+    }, ensure_ascii=False), encoding="utf-8")
+    monkeypatch.setattr(zhihu_snapshot, "snapshot_path", lambda q: path)
+    cards, notice = load_zhihu_snapshot("零命中")
+    assert cards == []
+    assert notice and "确认零命中" in notice
+
+
 def test_snapshot_corrupt_returns_empty_with_notice(
     tmp_path: Any,
     monkeypatch: pytest.MonkeyPatch,
@@ -183,8 +205,9 @@ def test_snapshot_corrupt_returns_empty_with_notice(
     monkeypatch.setattr(zhihu_snapshot, "SNAPSHOT_DIR", tmp_path)
     cases: list[str] = [
         "not-json-at-all{",
-        '{"generated_at_utc": "2026-11-21T00:00:00Z"}',  # 缺 source_api / cards
-        '{"generated_at_utc": "t", "source_api": "u", "cards": [{"excerpt": "x"}]}',  # 卡缺字段
+        '{"query": "损坏", "generated_at_utc": "2026-11-21T00:00:00Z"}',  # 缺 source_api / cards
+        '{"query": "损坏", "generated_at_utc": "t", "source_api": "u", '
+        '"cards": [{"excerpt": "x"}]}',  # 卡缺字段
     ]
     for index, content in enumerate(cases):
         broken = tmp_path / f"损坏{index}.json"
@@ -195,10 +218,38 @@ def test_snapshot_corrupt_returns_empty_with_notice(
         assert notice and "快照损坏" in notice, f"case {index}"
 
 
+def test_snapshot_rejects_query_mismatch_and_bad_metadata(
+    tmp_path: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import json
+
+    monkeypatch.setattr(zhihu_snapshot, "SNAPSHOT_DIR", tmp_path)
+    base = {
+        "query": "另一个查询",
+        "generated_at_utc": "2026-11-21T00:00:00Z",
+        "source_api": ZHIHU_SEARCH_URL,
+        "is_demo_data": True,
+        "cards": [],
+    }
+    path = tmp_path / "query.json"
+    monkeypatch.setattr(zhihu_snapshot, "snapshot_path", lambda q: path)
+    for patch in (
+        {},
+        {"query": "旅行收纳包", "generated_at_utc": 123},
+        {"query": "旅行收纳包", "generated_at_utc": "2026-11-21T00:00:00"},
+        {"query": "旅行收纳包", "source_api": None},
+    ):
+        path.write_text(json.dumps({**base, **patch}, ensure_ascii=False), encoding="utf-8")
+        cards, notice = load_zhihu_snapshot("旅行收纳包")
+        assert cards == []
+        assert notice and "快照损坏" in notice
+
+
 def test_snapshot_rejects_mixed_demo_flags(tmp_path: Any, monkeypatch: pytest.MonkeyPatch) -> None:
     """演示与真实标识不得同文件混排（CONSTRAINTS 第四节）。"""
     monkeypatch.setattr(zhihu_snapshot, "SNAPSHOT_DIR", tmp_path)
     mixed = {
+        "query": "混排",
         "generated_at_utc": "2026-11-21T00:00:00Z",
         "source_api": ZHIHU_SEARCH_URL,
         "is_demo_data": True,
@@ -228,6 +279,7 @@ def test_snapshot_excerpt_over_limit_rejected(
     """摘录超过 300 字符的快照视为损坏（不落全文红线，加载器二次校验）。"""
     monkeypatch.setattr(zhihu_snapshot, "SNAPSHOT_DIR", tmp_path)
     doc = {
+        "query": "超限",
         "generated_at_utc": "2026-11-21T00:00:00Z",
         "source_api": ZHIHU_SEARCH_URL,
         "is_demo_data": True,
@@ -394,6 +446,15 @@ def test_live_malformed_response_raises() -> None:
     bad_code = {"Code": 90001, "Message": "internal", "Data": None}
     with pytest.raises(ZhihuResponseError):
         search_zhihu_extractions("x", secret=FAKE_SECRET, transport=_transport(bad_code))
+    malformed_bodies = [
+        [],
+        _payload(["not-an-object"]),
+        _payload([_item(EditTime=True)]),
+        _payload([_item(EditTime=10**20)]),
+    ]
+    for body in malformed_bodies:
+        with pytest.raises(ZhihuResponseError):
+            search_zhihu_extractions("x", secret=FAKE_SECRET, transport=_transport(body))
 
 
 def test_live_request_shape_bearer_and_timestamp() -> None:
@@ -536,7 +597,58 @@ def test_endpoint_snapshot_mode_never_touches_live(monkeypatch: pytest.MonkeyPat
 def test_snapshot_path_sanitizes_illegal_characters() -> None:
     """查询词中的 Windows 非法字符被替换为下划线，落盘/读取不错位。"""
     assert snapshot_path("旅行收纳包").name == "旅行收纳包.json"
-    assert snapshot_path('a/b:c*d').name == "a_b_c_d.json"
+    assert snapshot_path('a/b:c*d').name.startswith("a_b_c_d_")
+    assert snapshot_path("a/b").name != snapshot_path("a?b").name
+
+
+def test_capture_scrubber_allowlists_fields_and_sanitizes_all_free_text(
+    tmp_path: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import importlib.util
+    import json
+
+    script = REPO_ROOT / "scripts" / "capture_zhihu_snapshot.py"
+    spec = importlib.util.spec_from_file_location("crosspilot_capture_zhihu", script)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    payload = {
+        "Code": 0,
+        "Message": "联系 test@example.com",
+        "Data": {
+            "HasMore": False,
+            "SearchHashId": "hash",
+            "UnknownData": "secret@example.com",
+            "Items": [{
+                **_item(),
+                "Title": "Max Mustermann, Musterstrasse 12, 10115 Berlin",
+                "UnknownItem": "other@example.com",
+            }],
+        },
+        "UnknownTop": "top@example.com",
+    }
+    scrubbed = module.scrub_payload(payload)
+    serialized = json.dumps(scrubbed, ensure_ascii=False)
+    assert "example.com" not in serialized
+    assert "Max Mustermann" not in serialized
+    assert "Musterstrasse" not in serialized
+    assert "UnknownTop" not in scrubbed
+    assert "UnknownData" not in scrubbed["Data"]
+    assert "UnknownItem" not in scrubbed["Data"]["Items"][0]
+
+    monkeypatch.setattr(module, "snapshot_path", lambda q: tmp_path / f"{q}.json")
+    path = module.write_snapshot(
+        "另一个查询",
+        [zhihu_client.ZhihuExtraction(
+            title="标题",
+            excerpt="摘录",
+            source_url="https://www.zhihu.com/answer/1",
+            published_on=date(2026, 1, 1),
+            author_anonymous_id="zh-author:x",
+        )],
+    )
+    document = json.loads(path.read_text(encoding="utf-8"))
+    assert document["query"] == "另一个查询"
 
 
 def test_search_zhihu_forwards_timeout_to_inner_call() -> None:

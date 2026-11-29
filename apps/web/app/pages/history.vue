@@ -125,13 +125,29 @@ async function loadReadiness() {
       )
     }
     const payload = await response.json() as CaseReadiness
+    const validCheck = (check: ReadinessCheck) =>
+      typeof check?.id === "string" &&
+      typeof check?.label === "string" &&
+      typeof check?.detail === "string" &&
+      ["pass", "pending", "fail"].includes(check?.status)
+    const validClaim = (claim: ClaimReadiness) =>
+      typeof claim?.claim_id === "string" &&
+      typeof claim?.state === "string" &&
+      [claim?.n_l1, claim?.n_polarized, claim?.review_pending, claim?.confirmed_rounds]
+        .every((value) => Number.isFinite(value) && value >= 0)
     if (
+      typeof payload !== "object" || payload === null ||
+      typeof payload.query !== "string" ||
+      typeof payload.market !== "string" ||
+      typeof payload.summary !== "string" ||
       !["blocked", "exploratory", "decision_ready", "trial_complete"].includes(payload.level) ||
       (payload.snapshot_sha256 !== null && !/^[0-9a-f]{64}$/.test(payload.snapshot_sha256)) ||
       (payload.rounds_archive_sha256 !== null && !/^[0-9a-f]{64}$/.test(payload.rounds_archive_sha256)) ||
-      !Array.isArray(payload.checks) ||
-      !Array.isArray(payload.claims) ||
-      !Array.isArray(payload.next_actions)
+      !Array.isArray(payload.checks) || !payload.checks.every(validCheck) ||
+      !Array.isArray(payload.claims) || !payload.claims.every(validClaim) ||
+      !Array.isArray(payload.next_actions) || !payload.next_actions.every((action) => typeof action === "string") ||
+      !Number.isFinite(payload.confirmed_rounds) ||
+      typeof payload.market_effect_claim_allowed !== "boolean"
     ) {
       throw new Error("真实案例审计响应格式不正确")
     }
@@ -243,6 +259,7 @@ function exportRounds() {
 }
 
 function clearRecord() {
+  if (!window.confirm("确定清空本机运营试用记录？此操作只影响当前浏览器，无法撤销，也不会删除已导出的 JSON 或服务端数据。")) return
   record.value = emptyOperatorTrial()
   try {
     localStorage.removeItem(STORAGE_KEY)
@@ -278,10 +295,9 @@ function clearRecord() {
         <p class="trial__hint">
           只审计授权德国 L1、逐条出处、人工复核、样本门禁与 real 场景运营轮次；轮次须引用同卖点真实 review_id + source_url，并绑定当前 L1 snapshot_sha256。审计结果同时绑定 L1 snapshot_sha256 与轮次归档 rounds_archive_sha256，演示评论和演示轮次不计入真实案例完成。
         </p>
-        <label class="trial__field readiness__scope">
-          <span>审计卖点（逗号分隔，留空=全部）</span>
+        <CpField label="审计卖点（逗号分隔，留空=全部）" class="trial__field readiness__scope">
           <input v-model="readinessClaimIds" placeholder="capacity, features, price 或自定义 claim_id" />
-        </label>
+        </CpField>
         <p v-if="!apiConfigured" class="trial__empty">
           当前为 fixtures 演示模式，未读取服务端真实案例门禁。配置 NUXT_PUBLIC_API_BASE 后可查看真实审计结果。
         </p>
@@ -408,41 +424,33 @@ function clearRecord() {
           当前记录来自演示轮次，只能导出为演示草稿，不得标记为真人运营确认。
         </p>
         <div class="trial__grid">
-          <label class="trial__field">
-            <span>试用日期</span>
+          <CpField label="试用日期" class="trial__field">
             <input v-model="record.trialDate" type="date" />
-          </label>
-          <label class="trial__field">
-            <span>运营角色</span>
+          </CpField>
+          <CpField label="运营角色" class="trial__field">
             <input v-model="record.operatorRole" type="text" placeholder="如：德国站品牌运营" />
-          </label>
-          <label class="trial__field trial__field--wide">
-            <span>真实商品与市场</span>
+          </CpField>
+          <CpField label="真实商品与市场" class="trial__field trial__field--wide">
             <input v-model="record.productMarket" type="text" />
-          </label>
-          <label class="trial__field trial__field--wide">
-            <span>依据哪些证据 ID / 链接</span>
+          </CpField>
+          <CpField label="依据哪些证据 ID / 链接" class="trial__field trial__field--wide">
             <textarea v-model="record.evidenceRefs" rows="3" placeholder="填写工作台中的 claim_id、review_id 或来源链接" />
-          </label>
-          <label class="trial__field trial__field--wide">
-            <span>运营决定</span>
+          </CpField>
+          <CpField label="运营决定" class="trial__field trial__field--wide">
             <textarea v-model="record.decision" rows="3" placeholder="保留、修改或暂停哪个卖点？为什么？" />
-          </label>
-          <label class="trial__field trial__field--wide">
-            <span>原型测试观察</span>
+          </CpField>
+          <CpField label="原型测试观察" class="trial__field trial__field--wide">
             <textarea v-model="record.prototypeObservation" rows="4" placeholder="记录装什么、怎么取、哪里麻烦，以及两种原型的差异" />
-          </label>
-          <label class="trial__field trial__field--wide">
-            <span>下一步与负责人</span>
+          </CpField>
+          <CpField label="下一步与负责人" class="trial__field trial__field--wide">
             <textarea v-model="record.nextAction" rows="3" />
-          </label>
-          <label class="trial__field">
-            <span>确认状态</span>
+          </CpField>
+          <CpField label="确认状态" class="trial__field">
             <select v-model="record.confirmation">
               <option value="pending">待确认</option>
               <option value="confirmed">运营已确认</option>
             </select>
-          </label>
+          </CpField>
         </div>
         <div class="trial__actions">
           <CpButton @click="saveRecord">保存本地记录</CpButton>

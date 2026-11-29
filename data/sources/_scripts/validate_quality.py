@@ -44,9 +44,16 @@ PRIMARY_KEYS: tuple[tuple[str, str, str], ...] = (
 
 #: manifest 声明行数与主表实际行数必须一致：目录 -> (主表, manifest 键)
 ROW_COUNT_CLAIMS: tuple[tuple[str, str, str], ...] = (
+    ("amazon_reviews_2023", "amazon_reviews_2023_pilot_2021_2026.csv", "rows_in_window"),
+    ("eurostat_isoc", "eurostat_isoc_de_2021_2026.csv", "rows_in_window"),
+    ("eu_safety_gate", "safety_gate_de_alerts_2021_2026.csv", "de_rows"),
+    ("gerestaurant", "gerestaurant_reviews_3078.csv", "rows"),
+    ("marc", "marc_reviews_de_10000.csv", "rows"),
     ("openalex", "openalex_works_2021_2026.csv", "rows_total"),
     ("gdelt", "gdelt_de_coverage_2021_2026.csv", "rows_total"),
     ("eu_comext", "eu_comext_ds045409_de_cn_hs4202_2021_2026.csv", "rows_total"),
+    ("usage_bielefeld", "usage_annotations_25292.csv", "rows"),
+    ("usage_bielefeld", "usage_reviews_1233.csv", "reviews_rows"),
 )
 
 #: 自由文本含 PII 占位符的主表：目录 -> (主表, 待检列, manifest 计数键)
@@ -277,11 +284,17 @@ def check_pii_counts() -> list[str]:
         rows = read_rows(path)
         marks = 0
         hit_rows = 0
-        for r in rows:
+        for row_number, r in enumerate(rows, start=2):
             n = sum(r.get(c, "").count(mark) for c in cols for mark in PII_MARKS)
             if n:
                 hit_rows += 1
                 marks += n
+            for col in cols:
+                value = r.get(col, "")
+                if re.search(r"\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b", value, re.IGNORECASE) or re.search(
+                    r"(?<!\d)(?:\+|00)\d[\d\s().-]{7,}\d", value
+                ):
+                    errs.append(f"{name}/{table}: 第 {row_number} 行 {col} 仍有残留联系方式")
         readme = SOURCES / name / "README.md"
         if not readme.exists():
             continue
@@ -303,14 +316,34 @@ def check_snapshot_raw_reference() -> list[str]:
         return errs
     for f in sorted(zhihu.glob("*.json")):
         d = json.loads(f.read_text(encoding="utf-8"))
+        if not isinstance(d, dict):
+            errs.append(f"snapshots/zhihu/{f.name}: 顶层必须是 JSON 对象")
+            continue
         if d.get("is_demo_data") is True:
             continue
-        if not d.get("raw_payload_ref"):
-            errs.append(f"snapshots/zhihu/{f.name}: 缺 raw_payload_ref，"
-                        f"无法逐字复核 API 返回")
-        if not d.get("excluded_cards"):
-            errs.append(f"snapshots/zhihu/{f.name}: 缺 excluded_cards，"
-                        f"排除原因不可审计")
+        if not isinstance(d.get("excluded_cards"), list):
+            errs.append(f"snapshots/zhihu/{f.name}: excluded_cards 必须为数组（可为空）")
+        raw_ref = d.get("raw_payload_ref")
+        if not isinstance(raw_ref, dict):
+            errs.append(f"snapshots/zhihu/{f.name}: raw_payload_ref 必须为对象")
+        elif raw_ref.get("status") == "saved":
+            raw_path_value = raw_ref.get("path")
+            expected_sha = raw_ref.get("sha256")
+            if not isinstance(raw_path_value, str) or not raw_path_value:
+                errs.append(f"snapshots/zhihu/{f.name}: saved raw_payload_ref 缺 path")
+            elif not isinstance(expected_sha, str) or re.fullmatch(r"[0-9a-f]{64}", expected_sha) is None:
+                errs.append(f"snapshots/zhihu/{f.name}: saved raw_payload_ref 缺有效 sha256")
+            else:
+                raw_dir = (SNAPSHOTS / "zhihu" / "raw").resolve()
+                raw_path = (DATA.parent / raw_path_value).resolve()
+                if not raw_path.is_relative_to(raw_dir):
+                    errs.append(f"snapshots/zhihu/{f.name}: raw_payload_ref.path 越界")
+                elif not raw_path.is_file():
+                    errs.append(f"snapshots/zhihu/{f.name}: raw_payload_ref 文件不存在：{raw_path_value}")
+                else:
+                    actual_sha = hashlib.sha256(raw_path.read_bytes()).hexdigest()
+                    if actual_sha != expected_sha:
+                        errs.append(f"snapshots/zhihu/{f.name}: raw_payload_ref sha256 不匹配")
         if d.get("captured_at") and d.get("generated_at_utc") and not d.get(
                 "freshness_note"):
             errs.append(f"snapshots/zhihu/{f.name}: captured_at 与 "

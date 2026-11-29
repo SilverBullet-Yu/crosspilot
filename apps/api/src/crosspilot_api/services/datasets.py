@@ -154,7 +154,9 @@ REGISTRY: dict[str, DataSource] = {
     "zhihu_open": DataSource(
         "zhihu_open", "platform-terms", True, True,
         "L2，实测 10 次/日，禁批量爬取；适配器已实现（snapshot+live 双路径、配额守卫、"
-        "摘录≤300字符不落全文），快照样例为演示撰写待真实预跑替换", Tier.L2, "P2",
+        "摘录≤300字符不落全文）。2026-11-18 真实采集片段已转录入 "
+        "data/snapshots/zhihu/旅行收纳包.json；原始 API payload 缺失，live 端点仍待凭据首跑核验",
+        Tier.L2, "P2",
     ),
     "marc": DataSource(
         "marc", "research-only", False, False,

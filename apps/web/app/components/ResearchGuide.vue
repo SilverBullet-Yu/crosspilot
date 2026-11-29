@@ -26,6 +26,8 @@ type DetailId =
 const activeSection = ref<SectionId>("layers")
 const activeDetail = ref<DetailId>("l1")
 const closeButton = ref<HTMLButtonElement | null>(null)
+const panel = ref<HTMLElement | null>(null)
+let opener: HTMLElement | null = null
 
 const sections: Array<{ id: SectionId; no: string; label: string; title: string; intro: string }> = [
   {
@@ -173,18 +175,42 @@ function selectSection(id: SectionId) {
 }
 
 function onKeydown(event: KeyboardEvent) {
-  if (event.key === "Escape" && props.open) emit("close")
+  if (!props.open) return
+  if (event.key === "Escape") {
+    emit("close")
+    return
+  }
+  if (event.key !== "Tab" || !panel.value) return
+  const focusable = Array.from(panel.value.querySelectorAll<HTMLElement>(
+    'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+  ))
+  if (!focusable.length) return
+  const first = focusable[0]!
+  const last = focusable[focusable.length - 1]!
+  if (event.shiftKey && document.activeElement === first) {
+    event.preventDefault()
+    last.focus()
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault()
+    first.focus()
+  }
 }
 
 watch(
   () => props.open,
   async (open) => {
     if (open) {
+      opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
       document.body.style.overflow = "hidden"
+      const appRoot = document.getElementById("__nuxt")
+      if (appRoot) appRoot.inert = true
       await nextTick()
       closeButton.value?.focus()
     } else {
       document.body.style.overflow = ""
+      const appRoot = document.getElementById("__nuxt")
+      if (appRoot) appRoot.inert = false
+      opener?.focus()
     }
   },
 )
@@ -193,6 +219,8 @@ onMounted(() => document.addEventListener("keydown", onKeydown))
 onBeforeUnmount(() => {
   document.removeEventListener("keydown", onKeydown)
   document.body.style.overflow = ""
+  const appRoot = document.getElementById("__nuxt")
+  if (appRoot) appRoot.inert = false
 })
 </script>
 
@@ -200,7 +228,7 @@ onBeforeUnmount(() => {
   <Teleport to="body">
     <Transition name="guide">
       <div v-if="open" class="guide" @click.self="emit('close')">
-        <section class="guide__panel" role="dialog" aria-modal="true" aria-labelledby="guide-title">
+        <section ref="panel" class="guide__panel" role="dialog" aria-modal="true" aria-labelledby="guide-title">
           <header class="guide__head">
             <div>
               <p class="guide__eyebrow">RESEARCH GUIDE</p>

@@ -22,7 +22,6 @@
 
 from __future__ import annotations
 
-import csv
 import hashlib
 import json
 import re
@@ -175,24 +174,8 @@ def build_main_table() -> dict[str, object]:
 
 
 def write_provenance_merged(prov: Provenance) -> Path:
-    """provenance 按 URL 去重合并（保留最新一次调用），重跑不丢历史留痕。"""
-    path = OUT / "provenance.csv"
-    header = ["source", "url", "http_status", "bytes", "elapsed_s",
-              "sha256", "fetched_at_utc", "note"]
-    merged: dict[str, list[str]] = {}
-    if path.exists():
-        with path.open(encoding="utf-8") as fh:
-            for row in csv.reader(fh):
-                if len(row) >= 8 and row[0] != "source":
-                    merged[row[1]] = row
-    for c in prov.calls:
-        merged[c.url] = [c.source, c.url, str(c.http_status), str(c.bytes_len),
-                         f"{c.elapsed_s:.2f}", c.sha256, c.fetched_at, c.note]
-    with path.open("w", newline="", encoding="utf-8") as fh:
-        w = csv.writer(fh)
-        w.writerow(header)
-        w.writerows(merged.values())
-    return path
+    """追加本次调用，保留全部重试与重跑历史。"""
+    return prov.write()
 
 
 def main() -> int:

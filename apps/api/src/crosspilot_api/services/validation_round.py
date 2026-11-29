@@ -13,10 +13,9 @@ from pathlib import Path
 from ..config import REPO_ROOT
 from ..domain.evidence import DecisionState
 from .claims import is_valid_claim_id
+from .pii import contains_pii
 
 DEFAULT_OUTPUT_DIR = REPO_ROOT / "data" / "validation_rounds"
-_EMAIL_RE = re.compile(r"\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b", re.IGNORECASE)
-_PHONE_RE = re.compile(r"(?<!\d)(?:\+|00)\d[\d\s().-]{7,}\d")
 _ROUND_ID_RE = re.compile(r"round-[a-z0-9-]{4,90}")
 _SNAPSHOT_SHA_RE = re.compile(r"[0-9a-f]{64}")
 _DECISIONS = {"", "keep", "modify", "pause", "reject"}
@@ -231,7 +230,7 @@ def _parse_prototype(
                 )
 
     for field, value in scan_values:
-        if _EMAIL_RE.search(value) or _PHONE_RE.search(value):
+        if contains_pii(value):
             raise ValidationRoundError(f"{prefix}.prototype.{field} 含联系方式，请剔除后再归档")
     return record
 
@@ -309,7 +308,7 @@ def parse_validation_round(raw: object, index: int = 0) -> ValidationRoundRecord
                 f"{prefix} 已确认 real 轮次必须包含 market=de 与 l1SnapshotSha256"
             )
     for field, value in values.items():
-        if _EMAIL_RE.search(value) or _PHONE_RE.search(value):
+        if contains_pii(value):
             raise ValidationRoundError(f"{prefix}.{field} 含联系方式，请剔除后再归档")
     prototype = _parse_prototype(
         raw.get("prototype"), prefix, confirmed=values["confirmation"] == "confirmed"
@@ -429,7 +428,12 @@ def write_validation_round(
         with path.open("x", encoding="utf-8") as handle:
             handle.write(json.dumps(payload, ensure_ascii=False, indent=2) + "\n")
     except FileExistsError:
-        existing = json.loads(path.read_text(encoding="utf-8"))
+        try:
+            existing = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            raise ValidationRoundError(f"归档路径已存在但无法读取：{path}") from exc
+        if not isinstance(existing, dict):
+            raise ValidationRoundError(f"归档路径已存在但不是 JSON 对象：{path}") from None
         if existing.get("record_sha256") != digest:
             raise ValidationRoundError(f"归档路径冲突：{path}") from None
     return path

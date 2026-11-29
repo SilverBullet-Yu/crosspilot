@@ -1,4 +1,4 @@
-import type { ClaimDecisionSummary } from "../composables/useEvidence"
+import type { ClaimDecisionSummary } from "./evidence-envelope"
 import type { ValidEvidenceCard } from "./evidence-schema"
 import type { Hypothesis, HypothesisStatus } from "./hypotheses"
 
@@ -194,7 +194,7 @@ function statusSummary(status: HypothesisStatus): string {
     return "当前证据不足：先补目标市场 L1 一手反馈；访谈与原型只用于形成问题和解释行为，不能替代偏好证据。"
   }
   if (status === "conflicting") {
-    return "当前样本内存在分歧：先按使用场景解释支持与反对，再用同组原型测试观察装取行为，不把分歧调和成单一结论。"
+    return "当前样本内存在分歧：先按使用场景解释支持与反对，再用同组对照测试观察行为差异，不把分歧调和成单一结论。"
   }
   if (status === "supported") {
     return "当前样本已有有限支持：先扩大样本、检查差评与使用场景，再进入两版文案测试；不得表述为总体市场偏好。"
@@ -211,9 +211,17 @@ function nextSteps(status: HypothesisStatus, hypothesis: Hypothesis): string[] {
     ]
   }
   if (status === "conflicting") {
+    const title = hypothesis.title
+    const prototypeStep = /隔层|功能|分区|口袋|拉链|feature|compartment|pocket/i.test(title)
+      ? "执行同组受试者内原型测试，分别记录多隔层版与开放空间版的装什么、怎么取、哪里麻烦。"
+      : /容量|尺寸|便携|承重|volume|capacity|size/i.test(title)
+        ? "执行同组概念测试，比较大容量与轻便尺寸，记录能否装下、是否愿意携带及具体取舍。"
+        : /价格|低价|性价比|便宜|price|cheap|value/i.test(title)
+          ? "执行同组概念测试，比较低价表达与价值表达，记录选择、信任度与质量疑虑。"
+          : "执行同组 A/B 概念测试，保持其他信息一致，记录选择理由、困惑点与反对原因。"
     return [
       "保留支持与反对原文，按使用场景编码分歧来源。",
-      "执行同组受试者内原型测试，记录装什么、怎么取、哪里麻烦。",
+      prototypeStep,
       "场景解释与样本复核后，才选择两版文案做 A/B。",
     ]
   }

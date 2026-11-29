@@ -18,10 +18,11 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 from dataclasses import replace
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -39,7 +40,7 @@ from .zhihu_client import (
 SNAPSHOT_DIR: Path = settings.snapshot_dir / "zhihu"
 
 #: 顶层必现字段。
-_TOP_LEVEL_KEYS = ("generated_at_utc", "source_api", "cards")
+_TOP_LEVEL_KEYS = ("query", "generated_at_utc", "source_api", "cards")
 
 #: 卡必现字段（evidence-card.schema.json 六必现 + stance + is_demo_data）。
 _CARD_REQUIRED = (
@@ -62,9 +63,18 @@ class SnapshotValidationError(ValueError):
 
 
 def sanitize_query_filename(query: str) -> str:
-    """查询词 → 快照文件名主体。非法字符替换为下划线，避免落盘/读取错位。"""
-    cleaned = _ILLEGAL_FILENAME_RE.sub("_", query.strip())
-    return cleaned or "untitled"
+    """查询词 → 文件名主体；清洗或保留名冲突时追加稳定哈希。"""
+    raw = query.strip()
+    cleaned = _ILLEGAL_FILENAME_RE.sub("_", raw) or "untitled"
+    reserved = cleaned.split(".", 1)[0].upper() in {
+        "CON", "PRN", "AUX", "NUL",
+        *(f"COM{i}" for i in range(1, 10)),
+        *(f"LPT{i}" for i in range(1, 10)),
+    }
+    if cleaned != raw or reserved or cleaned.endswith((".", " ")) or len(cleaned) > 80:
+        digest = hashlib.sha256(raw.encode("utf-8")).hexdigest()[:8]
+        cleaned = f"{cleaned[:80]}_{digest}"
+    return cleaned
 
 
 def snapshot_path(query: str) -> Path:
@@ -136,7 +146,7 @@ def _parse_card(raw: Any, index: int) -> EvidenceCard:
     return replace(card, stance=stance_of_card(card))
 
 
-def _load_document(path: Path) -> list[EvidenceCard]:
+def _load_document(path: Path, query: str) -> tuple[list[EvidenceCard], str | None]:
     """读取并校验快照文件。任何结构问题抛 SnapshotValidationError。"""
     try:
         payload = json.loads(path.read_text(encoding="utf-8"))
@@ -146,6 +156,23 @@ def _load_document(path: Path) -> list[EvidenceCard]:
     doc: dict[str, Any] = payload  # isinstance 已收窄
     missing_top = [key for key in _TOP_LEVEL_KEYS if key not in doc]
     _require(not missing_top, f"快照顶层缺字段: {missing_top}")
+    _require(doc["query"] == query, f"快照 query 不匹配：{doc['query']!r} != {query!r}")
+    generated_at = doc["generated_at_utc"]
+    _require(isinstance(generated_at, str), "generated_at_utc 必须为 ISO 8601 字符串")
+    try:
+        generated_dt = datetime.fromisoformat(generated_at.replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise SnapshotValidationError(f"generated_at_utc 无法解析: {generated_at!r}") from exc
+    _require(generated_dt.tzinfo is not None, "generated_at_utc 必须包含时区")
+    _require(
+        generated_dt <= datetime.now(UTC) + timedelta(seconds=60),
+        "generated_at_utc 不得晚于当前时间",
+    )
+    source_api = doc["source_api"]
+    _require(
+        isinstance(source_api, str) and source_api.startswith("https://"),
+        "source_api 必须为 HTTPS URL",
+    )
     cards_raw = doc["cards"]
     _require(isinstance(cards_raw, list), "cards 必须为数组")
     top_demo = doc.get("is_demo_data", False)
@@ -159,7 +186,15 @@ def _load_document(path: Path) -> list[EvidenceCard]:
         raise SnapshotValidationError(
             "顶层 is_demo_data=false 但存在 is_demo_data=true 的卡（混排违规）"
         )
-    return cards
+    if not cards:
+        empty_reason = doc.get("empty_reason")
+        if not isinstance(empty_reason, str) or not empty_reason.strip():
+            completeness = doc.get("completeness")
+            empty_reason = (
+                completeness.get("empty_reason") if isinstance(completeness, dict) else None
+            )
+        return [], f"知乎快照确认零命中：{empty_reason or '未记录空结果原因'}"
+    return cards, None
 
 
 def load_zhihu_snapshot(query: str) -> tuple[list[EvidenceCard], str | None]:
@@ -177,7 +212,7 @@ def load_zhihu_snapshot(query: str) -> tuple[list[EvidenceCard], str | None]:
             "（演示标识规则见 docs/CONSTRAINTS.md 第四节）。",
         )
     try:
-        return _load_document(path), None
+        return _load_document(path, query)
     except SnapshotValidationError as exc:
         return (
             [],
@@ -186,6 +221,7 @@ def load_zhihu_snapshot(query: str) -> tuple[list[EvidenceCard], str | None]:
 
 
 def build_snapshot_document(
+    query: str,
     extractions: list[ZhihuExtraction],
     *,
     is_demo_data: bool = False,
@@ -213,6 +249,7 @@ def build_snapshot_document(
         for extraction in extractions
     ]
     return {
+        "query": query,
         "generated_at_utc": datetime.now(UTC).isoformat(timespec="seconds").replace("+00:00", "Z"),
         "source_api": source_api,
         "is_demo_data": is_demo_data,

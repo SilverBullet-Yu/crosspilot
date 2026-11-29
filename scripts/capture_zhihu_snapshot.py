@@ -56,6 +56,13 @@ from crosspilot_api.services.zhihu_snapshot import (
 )
 
 
+def atomic_write_text(path: Path, body: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(path.name + ".tmp")
+    temporary.write_text(body, encoding="utf-8")
+    temporary.replace(path)
+
+
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="捕获知乎站内搜索快照（每次真实调用消耗 1 次搜索额度，实测 10 次/日）",
@@ -66,6 +73,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         action="store_true",
         help="只打印将执行的请求与落盘路径，不调用 API、不写文件、不消耗额度",
     )
+    parser.add_argument(
+        "--overwrite",
+        action="store_true",
+        help="允许替换已有快照；默认在调用 API 前拒绝覆盖",
+    )
     return parser.parse_args(argv)
 
 
@@ -75,7 +87,7 @@ def print_plan(query: str) -> Path:
     print(f"端点：{ZHIHU_SEARCH_URL}（GET，站内搜索）")
     print(f"参数：Query={query!r} Count={REQUEST_COUNT}")
     print("鉴权：Bearer <ZHIHU_ACCESS_SECRET> + X-Request-Timestamp（秒级时间戳）")
-    print(f"落盘：{target}（已存在时覆盖）")
+    print(f"落盘：{target}（已存在时默认拒绝，显式 --overwrite 才替换）")
     print("清洗：剥 HTML → 剔 PII（邮箱/电话）→ 摘录 ≤300 字符；作者仅保留匿名化 ID；不落全文")
     return target
 
@@ -87,36 +99,39 @@ def raw_payload_path(query: str, captured_at: str) -> Path:
 
 
 def scrub_payload(payload: dict[str, Any]) -> dict[str, Any]:
-    """落盘前脱敏原始响应：剔除作者昵称、头像、认证信息与精选评论。
-
-    保留 Code/Message/Data 结构与 Item 的可核验字段（Title/ContentID/Url/
-    EditTime/统计数），使快照卡片可逐字复核；同时不把个人数据与全文评论
-    写进仓库（合规红线：不建全文库、作者匿名化）。
-    """
-    drop_keys = {
-        "AuthorName", "AuthorHeadline", "Author", "AuthorAvatarUrl",
-        "AvatarUrl", "Badge", "CommentInfoList", "AuthorUrlToken",
-        "AuthorID", "AuthorUserType",
+    """落盘前脱敏原始响应：仅保留可核验结构字段，丢弃未知与个人字段。"""
+    item_keys = (
+        "Title",
+        "ContentType",
+        "ContentID",
+        "ContentText",
+        "Url",
+        "CommentCount",
+        "VoteUpCount",
+        "EditTime",
+        "AuthorityLevel",
+        "RankingScore",
+    )
+    data = payload.get("Data") if isinstance(payload.get("Data"), dict) else {}
+    raw_items = data.get("Items") if isinstance(data.get("Items"), list) else []
+    items: list[dict[str, Any]] = []
+    for raw in raw_items:
+        if not isinstance(raw, dict):
+            continue
+        item = {key: raw[key] for key in item_keys if key in raw}
+        for key in ("Title", "ContentText"):
+            if isinstance(item.get(key), str):
+                item[key] = sanitize_excerpt(item[key])
+        items.append(item)
+    return {
+        "Code": payload.get("Code"),
+        "Message": sanitize_excerpt(str(payload.get("Message") or "")),
+        "Data": {
+            "HasMore": data.get("HasMore"),
+            "SearchHashId": data.get("SearchHashId"),
+            "Items": items,
+        },
     }
-
-    def walk(node: Any) -> Any:
-        if isinstance(node, dict):
-            out: dict[str, Any] = {}
-            for k, v in node.items():
-                if k in drop_keys:
-                    out[k] = "[scrubbed]"
-                    continue
-                if k == "ContentText" and isinstance(v, str):
-                    # 不落全文：仅保留与摘录同口径的前 300 字符
-                    out[k] = sanitize_excerpt(v)
-                    continue
-                out[k] = walk(v)
-            return out
-        if isinstance(node, list):
-            return [walk(x) for x in node]
-        return node
-
-    return dict(walk(payload))
 
 
 def write_raw_payload(query: str, payload: dict[str, Any],
@@ -126,7 +141,7 @@ def write_raw_payload(query: str, payload: dict[str, Any],
     target.parent.mkdir(parents=True, exist_ok=True)
     body = json.dumps(scrub_payload(payload), ensure_ascii=False,
                       indent=2) + "\n"
-    target.write_text(body, encoding="utf-8")
+    atomic_write_text(target, body)
     digest = hashlib.sha256(body.encode("utf-8")).hexdigest()
     return target, digest
 
@@ -142,7 +157,7 @@ def write_snapshot(query: str, extractions: list[ZhihuExtraction], *,
     target = snapshot_path(query)
     if target.exists():
         print(f"提示：快照已存在，将覆盖 {target}")
-    document = build_snapshot_document(extractions, is_demo_data=False)
+    document = build_snapshot_document(query, extractions, is_demo_data=False)
     captured_at = datetime.now(UTC).strftime("%Y-%m-%d")
     document["captured_at"] = captured_at
     document["freshness_note"] = (
@@ -155,15 +170,18 @@ def write_snapshot(query: str, extractions: list[ZhihuExtraction], *,
     }
     document["completeness"] = {
         "search_calls": 1,
+        "results_returned": len(extractions),
+        "relevant_fragments": len(extractions),
         "cards_kept": len(extractions),
         "cards_excluded": 0,
+        "empty_reason": "知乎检索返回零条可用结果" if not extractions else None,
         "note": "由 capture_zhihu_snapshot.py 自动生成；排除项记入 excluded_cards",
     }
     document["excluded_cards"] = []
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(
+    atomic_write_text(
+        target,
         json.dumps(document, ensure_ascii=False, indent=2) + "\n",
-        encoding="utf-8",
     )
     return target
 
@@ -180,6 +198,10 @@ def main(argv: list[str] | None = None) -> int:
         # dry-run 是零消耗预检：不调用 API 不写文件，因此不要求凭据。
         print("dry-run：以上为将执行的操作，本次未调用 API、未消耗额度、未写文件。")
         return 0
+
+    if target.exists() and not args.overwrite:
+        print(f"错误：快照已存在：{target}；确认要替换时显式传入 --overwrite", file=sys.stderr)
+        return 2
 
     # 凭据守卫：缺失时明确报错退出，绝不静默降级为空快照。
     secret = settings.zhihu_secret
@@ -216,10 +238,10 @@ def main(argv: list[str] | None = None) -> int:
         print("提示：检索零命中，落盘空快照（EmptyReason 语义见端点文档）。")
 
     # 先落盘脱敏原始响应，再把引用写进快照（D-09：快照须可逐字复核）
-    captured_at = datetime.now(UTC).strftime("%Y-%m-%d")
+    captured_stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")
     raw_ref: dict[str, Any]
     if captured_payload:
-        raw_path, digest = write_raw_payload(query, captured_payload, captured_at)
+        raw_path, digest = write_raw_payload(query, captured_payload, captured_stamp)
         raw_ref = {
             "status": "saved",
             "path": raw_path.relative_to(REPO_ROOT).as_posix(),

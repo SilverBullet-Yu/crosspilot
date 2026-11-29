@@ -59,6 +59,11 @@ def test_rejects_incomplete_future_invalid_status_and_contact_details() -> None:
     with pytest.raises(OperatorTrialError, match="联系方式"):
         parse_operator_trial_document(contact)
 
+    address = _payload()
+    address["prototypeObservation"] = "Max Mustermann, Musterstrasse 12, 10115 Berlin"
+    with pytest.raises(OperatorTrialError, match="个人信息或联系方式"):
+        parse_operator_trial_document(address)
+
 
 def test_wrapped_archive_requires_hash_and_rejects_tampering(tmp_path: Path) -> None:
     record = parse_operator_trial_document(_payload())

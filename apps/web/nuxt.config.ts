@@ -9,7 +9,7 @@ export default defineNuxtConfig({
     head: {
       // 在首屏样式前恢复主题，避免刷新时闪现另一套皮肤。
       script: [{
-        innerHTML: `try{var q=new URLSearchParams(location.search).get("theme"),t=(q==="day"||q==="night")?q:localStorage.getItem("crosspilot-theme");if(t==="day"||t==="night")document.documentElement.dataset.theme=t}catch{}`,
+        innerHTML: `try{var q=new URLSearchParams(location.search).get("theme"),t=(q==="day"||q==="night")?q:localStorage.getItem("crosspilot-theme");if(t!=="day"&&t!=="night")t=matchMedia("(prefers-color-scheme: dark)").matches?"night":"day";document.documentElement.dataset.theme=t}catch{document.documentElement.dataset.theme="day"}`,
       }],
     },
   },

@@ -1,6 +1,6 @@
 # 密钥与本地配置
-.env
-.env.local
+.env*
+!.env.example
 *.key
 
 # Python
@@ -48,7 +48,7 @@ Thumbs.db
 
 # 许可禁再发布的数据本体：MARC（Amazon 学术研究许可：禁转售、禁再发布、禁商业使用）。
 # 公开仓库不得包含该数据；本地文件保留供评测，凭 data/sources/_scripts/fetch_marc.py 复现。
-data/sources/marc/*.csv
+data/sources/marc/marc_reviews_de_*.csv
 
 # 本地设计与学习日志（不进入公开仓库）
 .taste-skill/

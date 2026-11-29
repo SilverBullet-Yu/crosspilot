@@ -12,6 +12,8 @@ import json
 from datetime import datetime
 from pathlib import Path
 
+from common import WINDOW_YEARS
+
 SOURCES = Path(__file__).resolve().parents[1]
 
 # (目录, 主表, 日期列, 解析方式)
@@ -68,8 +70,8 @@ def main() -> int:
         # 其余按"有数据的不同日期数/跨度天数"
         if kind == "year":
             years = {x.year for x in got}
-            density = len(years) / 6
-            unit = f"{len(years)}/6 年"
+            density = len(years) / len(WINDOW_YEARS)
+            unit = f"{len(years)}/{len(WINDOW_YEARS)} 年"
         elif d in PUBLISH_CADENCE_DAYS:
             cadence = PUBLISH_CADENCE_DAYS[d]
             distinct_days = len({x.date() for x in got})

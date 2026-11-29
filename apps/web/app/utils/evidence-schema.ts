@@ -168,6 +168,7 @@ export function validateEvidenceCard(raw: unknown): CardValidation {
   }
   const aspectTerms = rawObj.aspect_terms ?? []
   if (
+    rawObj.aspect_terms === null ||
     !Array.isArray(aspectTerms) ||
     aspectTerms.length > 20 ||
     !aspectTerms.every(
@@ -258,6 +259,7 @@ export function validateEvidenceCard(raw: unknown): CardValidation {
     }
     const d = dedupRaw as Record<string, unknown>
     if (
+      Object.keys(d).some((key) => !["cluster_id", "dup_count", "is_canonical"].includes(key)) ||
       !Number.isInteger(d.cluster_id) ||
       (d.cluster_id as number) < 0 ||
       !Number.isInteger(d.dup_count) ||
@@ -286,8 +288,12 @@ export function validateEvidenceCard(raw: unknown): CardValidation {
     }
     const v = votesRaw as Record<string, unknown>
     const legalStance = (s: unknown) =>
-      s === "support" || s === "oppose" || s === "insufficient" || s === null
-    if (!legalStance(v.rule) || !legalStance(v.llm)) {
+      s === "support" || s === "oppose" || s === "insufficient"
+    if (
+      Object.keys(v).some((key) => !["rule", "llm"].includes(key)) ||
+      !legalStance(v.rule) ||
+      !(v.llm === null || legalStance(v.llm))
+    ) {
       return {
         ok: false,
         invalid: { errors: ["stance_votes 结构非法（rule/llm 须为立场三值或 null）"], raw: rawObj },
@@ -354,7 +360,11 @@ export function validateEvidenceCard(raw: unknown): CardValidation {
     }
   }
   const reviewReasons = rawObj.review_reasons ?? []
-  if (!Array.isArray(reviewReasons) || !reviewReasons.every((reason) => typeof reason === "string")) {
+  if (
+    rawObj.review_reasons === null ||
+    !Array.isArray(reviewReasons) ||
+    !reviewReasons.every((reason) => typeof reason === "string")
+  ) {
     return {
       ok: false,
       invalid: { errors: ["review_reasons 非法（须为字符串数组）"], raw: rawObj },
@@ -374,7 +384,11 @@ export function validateEvidenceCard(raw: unknown): CardValidation {
     }
   }
   const reasons = (rawObj.downgrade_reasons ?? []) as unknown[]
-  if (!Array.isArray(reasons) || !reasons.every((r) => typeof r === "string")) {
+  if (
+    rawObj.downgrade_reasons === null ||
+    !Array.isArray(reasons) ||
+    !reasons.every((r) => typeof r === "string")
+  ) {
     return {
       ok: false,
       invalid: { errors: ["downgrade_reasons 非法（须为字符串数组）"], raw: rawObj },

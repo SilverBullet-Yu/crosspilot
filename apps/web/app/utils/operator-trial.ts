@@ -1,3 +1,5 @@
+import { containsPii } from "./pii.ts"
+
 export type OperatorTrialConfirmation = "pending" | "confirmed"
 
 export interface OperatorTrialRecord {
@@ -69,7 +71,7 @@ export function missingOperatorTrialFields(record: OperatorTrialRecord): string[
     { key: "nextAction", label: "下一步与负责人" },
   ]
   const missing = required
-    .filter(({ key }) => !record[key].trim())
+    .filter(({ key }) => !String(record[key]).trim())
     .map(({ label }) => label)
   if (record.trialDate) {
     const parsed = new Date(`${record.trialDate}T00:00:00`)
@@ -93,11 +95,8 @@ export function missingOperatorTrialFields(record: OperatorTrialRecord): string[
     record.prototypeObservation,
     record.nextAction,
   ].join("\n")
-  if (/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/i.test(combined)) {
-    missing.push("记录含邮箱，请剔除")
-  }
-  if (/(?<!\d)(?:\+|00)\d[\d\s().-]{7,}\d/.test(combined)) {
-    missing.push("记录含电话号码，请剔除")
+  if (containsPii(combined)) {
+    missing.push("记录含个人信息或联系方式，请剔除")
   }
   if (record.isDemo) {
     missing.push("演示轮次不得标记为真人运营确认")
