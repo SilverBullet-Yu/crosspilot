@@ -46,6 +46,7 @@ import httpx
 from ..config import settings
 from ..domain.evidence import Stance
 from .claims import CLAIM_LABELS, is_valid_claim_id
+from .pii import contains_pii
 from .stance_baseline import (
     claim_relevant_clauses,
     classify_claim_stance,
@@ -278,6 +279,8 @@ def _parse_content(
 def _validate_text(text: str) -> None:
     if not text or not text.strip():
         return
+    if contains_pii(text):
+        raise StanceInputError("输入包含个人数据，拒绝发送给 LLM")
     if len(text) > EXCERPT_MAX_CHARS:
         raise StanceInputError(
             f"输入 {len(text)} 字符超过摘录上限 {EXCERPT_MAX_CHARS}："

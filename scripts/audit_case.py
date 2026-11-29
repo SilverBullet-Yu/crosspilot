@@ -98,6 +98,9 @@ def main() -> None:
         rounds=rounds,
         snapshot_sha256=snapshot.snapshot_sha256,
         rounds_archive_sha256=rounds_archive.archive_sha256,
+        authorization_evidence_sha256=snapshot.authorization_evidence_sha256,
+        authorization_reviewed_by=snapshot.authorization_reviewed_by,
+        authorization_reviewed_at=snapshot.authorization_reviewed_at,
     )
     if args.json:
         print(json.dumps(asdict(readiness), ensure_ascii=False, indent=2))

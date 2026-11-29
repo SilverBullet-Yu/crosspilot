@@ -41,11 +41,15 @@ def main() -> int:
             "evidence_limited.json": client.get("/api/evidence/demo", params={"scenario": "limited"}),
         }
     stamp = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+    demo_manifest = json.loads((REPO_ROOT / "data" / "demo" / "manifest.json").read_text(encoding="utf-8"))
+    demo_sha = demo_manifest["content_sha256"]
     mismatches = 0
     for filename, resp in targets.items():
         assert resp.status_code == 200, f"{filename}: HTTP {resp.status_code}"
         body = resp.json()
-        body["fixture_note"] = NOTE
+        body["fixture_note"] = NOTE + (
+            f" demo_dataset_sha256={demo_sha}" if filename != "evidence_real.json" else ""
+        )
         body["fixture_generated_at"] = stamp
         out = FIXTURE_DIR / filename
         if args.check:

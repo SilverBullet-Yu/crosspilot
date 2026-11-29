@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from crosspilot_api.services import validation_round as round_module
 from crosspilot_api.services.validation_round import (
     ValidationRoundError,
     load_validation_rounds_archive,
@@ -65,6 +66,20 @@ def _prototype() -> dict[str, object]:
 
 def _document(*rounds: dict[str, object]) -> dict[str, object]:
     return {"schema_version": 1, "source": "crosspilot_validation_rounds", "rounds": list(rounds)}
+
+
+def test_archive_size_limit_is_explicit(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(round_module, "MAX_ARCHIVE_TOTAL_BYTES", 10)
+    (tmp_path / "too-large.json").write_text("x" * 11, encoding="utf-8")
+    with pytest.raises(ValidationRoundError, match="超过上限"):
+        load_validation_rounds_archive_data(tmp_path)
+
+
+def test_archive_write_rejects_over_limit(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(round_module, "MAX_ARCHIVE_TOTAL_BYTES", 10)
+    record = parse_validation_rounds_document(_document(_round()))[0]
+    with pytest.raises(ValidationRoundError, match="将超过"):
+        write_validation_round(record, tmp_path)
 
 
 def test_parse_complete_round_and_summary() -> None:

@@ -3,33 +3,26 @@
 数据区：data/sources/eu_safety_gate/（ADR-0003 四件套），主表 3,255 条德国相关警报，
 本服务只取近邻品类子集。全部数据本地读取，零网络请求。
 
-关于 source_url 的处理方式（如实声明，宁可不完美也不编造）：
-- 首选：raw/report_*.xml 每条 <notifications> 自带官方给定的公开通知页链接字段
-  <reference>（形如 https://ec.europa.eu/safety-gate-alerts/screen/webReport/alertDetail/10118675），
-  逐字采用，不做任何拼接改写。当前库内近邻品类子集 100% 命中该字段（零缺失、零冲突）。
-  受任务「零网络请求」约束，本机未做 HTTP 可达性核验；URL 来源为官方 XML 原文，
-  可信度取决于官方数据本身。
-- 降级：raw/ 不入库（.gitignore 排除）。若运行环境缺 raw/，退回推导 URL
-  https://ec.europa.eu/safety-gate-alerts/public/web-notification/{case_number 百分号编码}，
-  该推导格式**未经验证**（无法联网核验），仅在 raw 缺失时占位使用。
+关于 source_url 的处理方式：
+- 主表 source_url 由 raw XML 每条 <notifications> 的官方 <reference> 原样持久化，
+  运行期只读取主表，不依赖未入库的 raw/，也不拼接或推导链接。
+- 缺少官方 URL 的记录直接报错，避免用未验证链接冒充可打开出处。
+  受任务「零网络请求」约束，本机未做 HTTP 可达性核验。
 """
 
 from __future__ import annotations
 
 import csv
+import re
 import threading
 from dataclasses import dataclass, replace
 from datetime import date, datetime
-from pathlib import Path
-from urllib.parse import quote
-from xml.etree import ElementTree
 
 from ..config import REPO_ROOT
 from ..domain.evidence import EvidenceCard, EvidenceLevel, stance_of_card
 
 SAFETY_GATE_DIR = REPO_ROOT / "data" / "sources" / "eu_safety_gate"
 SAFETY_GATE_CSV = SAFETY_GATE_DIR / "safety_gate_de_alerts_2021_2026.csv"
-SAFETY_GATE_RAW_DIR = SAFETY_GATE_DIR / "raw"
 
 # 近邻品类以 CSV category 列的实际字符串为准（README 用的是简称，不是原文）。
 NEAR_NEIGHBOR_CATEGORIES: frozenset[str] = frozenset(
@@ -48,8 +41,8 @@ NEAR_NEIGHBOR_CATEGORIES: frozenset[str] = frozenset(
 # 数据区更新导致测试失败时，以实测数字更新此常量并复测。
 EXPECTED_NEAR_NEIGHBOR_COUNT: int = 519
 
-# 降级 URL 前缀：仅在 raw/ 缺失时使用，格式未经验证（见模块 docstring）。
-_FALLBACK_URL_PREFIX = "https://ec.europa.eu/safety-gate-alerts/public/web-notification/"
+OFFICIAL_URL_PREFIX = "https://ec.europa.eu/safety-gate-alerts/screen/webReport/alertDetail/"
+_OFFICIAL_URL_RE = re.compile(re.escape(OFFICIAL_URL_PREFIX) + r"[0-9]+")
 
 
 @dataclass(frozen=True)
@@ -67,38 +60,15 @@ def parse_publication_date(value: str) -> date:
     return datetime.strptime(value.strip(), "%d/%m/%Y").date()
 
 
-def resolve_source_url(case_number: str, url_map: dict[str, str]) -> str:
-    """解析警报的公开通知页 URL。
-
-    首选 raw XML <reference> 字段原文（官方给定的通知详情页）；
-    raw 缺失时降级为推导 URL，该格式未经验证，如实标注于模块 docstring。
-    """
-    official = url_map.get(case_number)
-    if official:
-        return official
-    return _FALLBACK_URL_PREFIX + quote(case_number, safe="")
+def resolve_source_url(case_number: str, source_url: str | None) -> str:
+    """只接受主表中持久化的官方通知页 URL，缺失或异常时显式失败。"""
+    url = source_url or ""
+    if _OFFICIAL_URL_RE.fullmatch(url) is None:
+        raise ValueError(f"警报 {case_number!r} 缺少有效的官方 source_url")
+    return url
 
 
-def _load_case_url_map(raw_dir: Path) -> dict[str, str]:
-    """解析 raw/report_*.xml，建立 case_number → 官方公开通知页 URL 的映射。
-
-    已实测（2026-11-21）：302 份报告共 19,677 个 case_number，零冲突、零空 reference。
-    raw/ 目录不入库（ADR-0003），缺失时返回空映射并走降级 URL，不崩溃。
-    """
-    urls: dict[str, str] = {}
-    if not raw_dir.is_dir():
-        return urls
-    for path in sorted(raw_dir.glob("report_*.xml")):
-        root = ElementTree.parse(path).getroot()
-        for node in root.iter("notifications"):
-            case = (node.findtext("caseNumber") or "").strip()
-            reference = (node.findtext("reference") or "").strip()
-            if case and reference:
-                urls[case] = reference
-    return urls
-
-
-def _build_record(row: dict[str, str], url_map: dict[str, str]) -> SafetyGateRecord:
+def _build_record(row: dict[str, str]) -> SafetyGateRecord:
     """把一行主表记录转成检索记录。字段缺失直接抛错，不做静默降级。"""
     case_number = (row.get("case_number") or "").strip()
     danger = (row.get("danger") or "").strip()
@@ -109,7 +79,7 @@ def _build_record(row: dict[str, str], url_map: dict[str, str]) -> SafetyGateRec
         raise ValueError(f"警报记录缺少 case_number 或摘录字段: {row.get('case_number')!r}")
     card = EvidenceCard(
         excerpt=excerpt,
-        source_url=resolve_source_url(case_number, url_map),
+        source_url=resolve_source_url(case_number, row.get("source_url")),
         language="en",  # danger/measures 为英文
         published_on=parse_publication_date(row.get("publication_date") or ""),
         level=EvidenceLevel.L3,
@@ -135,14 +105,13 @@ def _build_record(row: dict[str, str], url_map: dict[str, str]) -> SafetyGateRec
 
 def _load_snapshot() -> tuple[SafetyGateRecord, ...]:
     """加载主表 → 先过滤近邻品类 → 逐条构建证据卡。主表自带 UTF-8 BOM。"""
-    url_map = _load_case_url_map(SAFETY_GATE_RAW_DIR)
     records: list[SafetyGateRecord] = []
     with SAFETY_GATE_CSV.open(encoding="utf-8-sig", newline="") as handle:
         reader = csv.DictReader[str](handle)
         for row in reader:
             if (row.get("category") or "") not in NEAR_NEIGHBOR_CATEGORIES:
                 continue
-            records.append(_build_record(row, url_map))
+            records.append(_build_record(row))
     return tuple(records)
 
 
@@ -164,15 +133,14 @@ def warm_cache() -> None:
     """服务启动时预热缓存。数据区文件缺失或格式异常时不在启动期崩溃。
 
     捕获范围需覆盖整条构建链路的全部失败模式，否则启动期会崩在 lifespan：
-    - OSError：主表 / raw 目录缺失或不可读；
+    - OSError：主表缺失或不可读；
     - ValueError：publication_date 非 DD/MM/YYYY（parse_publication_date）、
-      _build_record 必填字段缺失、EvidenceCard.__post_init__ 六字段校验；
-    - ParseError：raw XML 结构损坏（_load_case_url_map，ElementTree.ParseError）。
+      _build_record 必填字段或官方 source_url 缺失、EvidenceCard.__post_init__ 六字段校验。
     预热失败不改变语义：查询期 get_snapshot 会再次尝试并把真实异常抛给调用方。
     """
     try:
         get_snapshot()
-    except (OSError, ValueError, ElementTree.ParseError):
+    except (OSError, ValueError):
         return
 
 

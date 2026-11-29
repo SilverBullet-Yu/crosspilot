@@ -33,6 +33,7 @@ from crosspilot_api.services.validation_round import (
 )
 
 SCOPE = ("internal_product_validation",)
+AUTH_REVIEW = ("a" * 64, "项目负责人", "2026-11-29")
 
 
 def _card(
@@ -135,7 +136,41 @@ def _assess(
         rounds=rounds or [],
         snapshot_sha256=snapshot_sha256,
         rounds_archive_sha256=rounds_archive_sha256,
+        authorization_evidence_sha256=AUTH_REVIEW[0],
+        authorization_reviewed_by=AUTH_REVIEW[1],
+        authorization_reviewed_at=AUTH_REVIEW[2],
     )
+
+
+def test_active_claim_scope_is_explicit() -> None:
+    cards = [_card(index) for index in range(30)]
+    cards.append(_card(30, claim_id="price"))
+    readiness = assess_case_readiness(
+        query="旅行收纳包",
+        market="de",
+        cards=cards,
+        claim_decisions=decide_by_claim(cards, ("capacity",)),
+        rounds=[],
+        authorization_evidence_sha256=AUTH_REVIEW[0],
+        authorization_reviewed_by=AUTH_REVIEW[1],
+        authorization_reviewed_at=AUTH_REVIEW[2],
+    )
+    assert readiness.audited_claim_ids == ("capacity",)
+    assert readiness.scope_is_subset is True
+
+
+def test_missing_authorization_review_blocks_real_case() -> None:
+    cards = [_card(index) for index in range(30)]
+    result = assess_case_readiness(
+        query="旅行收纳包",
+        market="de",
+        cards=cards,
+        claim_decisions=decide_by_claim(cards, ("capacity",)),
+        rounds=[],
+    )
+    assert result.level is ReadinessLevel.BLOCKED
+    assert result.authorization_review_complete is False
+    assert any("授权证据 SHA-256" in action for action in result.next_actions)
 
 
 def test_no_real_l1_is_blocked() -> None:
@@ -239,6 +274,15 @@ def test_select_claim_ids_deduplicates_and_validates() -> None:
     )
     with pytest.raises(ValueError, match="claim_id 非法"):
         select_claim_ids(cards, ["Invalid Claim"])
+
+
+def test_stale_status_round_is_preserved_but_not_counted() -> None:
+    cards = [_card(index) for index in range(30)]
+    stale = replace(_round(), status="insufficient")
+    result = _assess(cards, [stale])
+    assert result.level is ReadinessLevel.DECISION_READY
+    assert result.confirmed_rounds == 0
+    assert any("旧轮次仅保留历史" in action for action in result.next_actions)
 
 
 def test_confirmed_operator_round_completes_trial() -> None:
@@ -365,7 +409,14 @@ def test_readiness_api_returns_checks_and_claims(monkeypatch: pytest.MonkeyPatch
     cards = [_card(index) for index in range(30)]
     monkeypatch.setattr(
         "crosspilot_api.routers.case.load_l1_snapshot_data",
-        lambda query: L1SnapshotData(cards, SCOPE, snapshot_sha256="d" * 64),
+        lambda query: L1SnapshotData(
+            cards,
+            SCOPE,
+            snapshot_sha256="d" * 64,
+            authorization_evidence_sha256=AUTH_REVIEW[0],
+            authorization_reviewed_by=AUTH_REVIEW[1],
+            authorization_reviewed_at=AUTH_REVIEW[2],
+        ),
     )
     monkeypatch.setattr(
         "crosspilot_api.routers.case.load_validation_rounds_archive_data",
@@ -396,7 +447,13 @@ def test_readiness_api_accepts_custom_only_claim_scope(monkeypatch: pytest.Monke
     cards = [_card(index, claim_id="custom-waterproof") for index in range(30)]
     monkeypatch.setattr(
         "crosspilot_api.routers.case.load_l1_snapshot_data",
-        lambda query: L1SnapshotData(cards, SCOPE),
+        lambda query: L1SnapshotData(
+            cards,
+            SCOPE,
+            authorization_evidence_sha256=AUTH_REVIEW[0],
+            authorization_reviewed_by=AUTH_REVIEW[1],
+            authorization_reviewed_at=AUTH_REVIEW[2],
+        ),
     )
     monkeypatch.setattr(
         "crosspilot_api.routers.case.load_validation_rounds_archive_data",
@@ -436,6 +493,9 @@ def test_cli_require_trial_complete_rejects_decision_ready(tmp_path: Path) -> No
         authorization="品牌授权导出",
         authorization_ref="brand-2026",
         authorization_scope=SCOPE,
+        authorization_evidence_sha256=AUTH_REVIEW[0],
+        authorization_reviewed_by=AUTH_REVIEW[1],
+        authorization_reviewed_at=AUTH_REVIEW[2],
         output_dir=snapshot_dir,
     )
     snapshot_sha256 = json.loads(snapshot_path.read_text(encoding="utf-8"))["record_sha256"]

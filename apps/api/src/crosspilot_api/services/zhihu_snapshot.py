@@ -119,7 +119,13 @@ def _parse_card(raw: Any, index: int) -> EvidenceCard:
         ) from exc
     sample_size = card_map["sample_size"]
     _require(
-        sample_size is None or isinstance(sample_size, int),
+        excerpt == sanitize_excerpt(excerpt),
+        f"cards[{index}].excerpt 未按装载时隐私规则清洗",
+    )
+    _require(
+        sample_size is None or (
+            isinstance(sample_size, int) and not isinstance(sample_size, bool) and sample_size >= 0
+        ),
         f"cards[{index}].sample_size 类型非法",
     )
     _require(isinstance(card_map["is_demo_data"], bool), f"cards[{index}].is_demo_data 必须为布尔")
@@ -146,6 +152,13 @@ def _parse_card(raw: Any, index: int) -> EvidenceCard:
     return replace(card, stance=stance_of_card(card))
 
 
+def snapshot_content_sha256(payload: dict[str, Any]) -> str:
+    """对除自身外的规范化快照内容计算完整性哈希。"""
+    content = {key: value for key, value in payload.items() if key != "content_sha256"}
+    encoded = json.dumps(content, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
+
+
 def _load_document(path: Path, query: str) -> tuple[list[EvidenceCard], str | None]:
     """读取并校验快照文件。任何结构问题抛 SnapshotValidationError。"""
     try:
@@ -154,6 +167,11 @@ def _load_document(path: Path, query: str) -> tuple[list[EvidenceCard], str | No
         raise SnapshotValidationError(f"快照文件无法读取或非合法 JSON: {exc}") from exc
     _require(isinstance(payload, dict), "快照顶层不是 JSON 对象")
     doc: dict[str, Any] = payload  # isinstance 已收窄
+    digest = doc.get("content_sha256")
+    _require(
+        isinstance(digest, str) and digest == snapshot_content_sha256(doc),
+        "快照 content_sha256 完整性校验失败",
+    )
     missing_top = [key for key in _TOP_LEVEL_KEYS if key not in doc]
     _require(not missing_top, f"快照顶层缺字段: {missing_top}")
     _require(doc["query"] == query, f"快照 query 不匹配：{doc['query']!r} != {query!r}")
@@ -248,10 +266,11 @@ def build_snapshot_document(
         }
         for extraction in extractions
     ]
-    return {
+    document = {
         "query": query,
         "generated_at_utc": datetime.now(UTC).isoformat(timespec="seconds").replace("+00:00", "Z"),
         "source_api": source_api,
         "is_demo_data": is_demo_data,
         "cards": cards,
     }
+    return {**document, "content_sha256": snapshot_content_sha256(document)}

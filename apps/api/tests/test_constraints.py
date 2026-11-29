@@ -34,6 +34,11 @@ def card(level: EvidenceLevel, stance: Stance = Stance.SUPPORT) -> EvidenceCard:
         level=level,
         sample_size=12,
         stance=stance,
+        review_id="review-1",
+        market="de",
+        source_id="brand-export",
+        authorization="品牌授权导出",
+        authorization_ref="brand-2026",
     )
 
 

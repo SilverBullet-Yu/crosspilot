@@ -7,6 +7,8 @@ cd "$(dirname "$0")/../apps/web"
 PORT="${PORT:-$(python -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1]); s.close()')}"
 export NUXT_TELEMETRY_DISABLED=1
 
+npm run typecheck
+
 node --experimental-strip-types --input-type=module <<'JS'
 import {
   canConfirmOperatorTrial,
@@ -27,6 +29,7 @@ import {
 } from "./app/utils/validation-round.ts"
 import { validateEvidenceCard } from "./app/utils/evidence-schema.ts"
 import { normalizeEnvelope } from "./app/utils/evidence-envelope.ts"
+import { nextTabIndex } from "./app/utils/tab-navigation.ts"
 import { buildCasePackage } from "./app/utils/case-export.ts"
 import { buildL1ImportTemplate } from "./app/utils/l1-import-template.ts"
 import {
@@ -39,6 +42,16 @@ import {
 } from "./app/utils/l1-review.ts"
 
 const empty = emptyOperatorTrial()
+const tabItems = [{}, {}, { disabled: true }, {}]
+if (nextTabIndex(tabItems, 0, "ArrowRight") !== 1 ||
+    nextTabIndex(tabItems, 1, "ArrowRight") !== 3 ||
+    nextTabIndex(tabItems, 0, "ArrowLeft") !== 3 ||
+    nextTabIndex(tabItems, 2, "Home") !== 0 ||
+    nextTabIndex(tabItems, 0, "End") !== 3 ||
+    nextTabIndex(tabItems, 0, "Enter") !== null ||
+    nextTabIndex([{ disabled: true }], 0, "ArrowRight") !== null) {
+  throw new Error("标签键盘导航未覆盖方向键、循环、Home/End 与禁用项")
+}
 if (hasOperatorTrialContent(empty) || canConfirmOperatorTrial(empty)) {
   throw new Error("空试用记录不得视为有内容或可确认")
 }
@@ -324,14 +337,31 @@ const manualCard = validateEvidenceCard(baseCard)
 if (!manualCard.ok || manualCard.card.classification_method !== "manual") {
   throw new Error("人工立场覆盖卡未通过前端契约")
 }
+const claimDecision = {
+  claim_id: "features", state: "insufficient", gate_status: "below_minimum",
+  support_interval: { lo: 0.1, hi: 0.9, n: 1 }, oppose_interval: { lo: 0.1, hi: 0.9, n: 1 },
+  n_total: 1, n_l1: 1, n_polarized: 1, n_insufficient: 0, dedup_clusters: 1,
+  dedup_duplicated: 0, power_note: "", inference_note: "样本内判断。",
+}
 const decisionPayload = {
   scenario: "real",
   cards: [baseCard],
-  stance: "supported",
-  claim_decisions: [{ claim_id: "features", state: "supported", n_l1: 1, n_polarized: 1, gate_status: "pass" }],
+  stance: "insufficient",
+  claim_decisions: [claimDecision],
 }
 if (normalizeEnvelope(decisionPayload, "test").claimDecisions.length !== 1) {
   throw new Error("合法包络的后端卖点判定未被保留")
+}
+const duplicateDecisionPayload = {
+  ...decisionPayload,
+  cards: [
+    { ...baseCard, dedup: { cluster_id: 0, dup_count: 2, is_canonical: true } },
+    { ...baseCard, review_id: "review-duplicate", dedup: { cluster_id: 0, dup_count: 2, is_canonical: false } },
+  ],
+  claim_decisions: [{ ...claimDecision, n_total: 2, n_l1: 2, dedup_clusters: 1, dedup_duplicated: 1 }],
+}
+if (normalizeEnvelope(duplicateDecisionPayload, "test").claimDecisions.length !== 1) {
+  throw new Error("含重复评论的合法判定未保留去重前 L1 计数")
 }
 const invalidDecisionEnvelope = normalizeEnvelope({
   ...decisionPayload,
@@ -349,6 +379,36 @@ const mixedDecisionEnvelope = normalizeEnvelope({
 }, "test")
 if (mixedDecisionEnvelope.claimDecisions.length !== 0 || mixedDecisionEnvelope.stance !== "insufficient") {
   throw new Error("混合真实/演示 L1 时未改为仅真实证据兜底判定")
+}
+for (const badCard of [
+  { ...baseCard, stance: null },
+  { ...baseCard, sample_size: -1 },
+  { ...baseCard, sample_size: Number.NaN },
+  { ...baseCard, review_id: null },
+  { ...baseCard, authorization_ref: null },
+]) {
+  if (validateEvidenceCard(badCard).ok) throw new Error("非法证据卡越过共享契约")
+}
+for (const badCount of [-1, Number.NaN, 1.5]) {
+  const envelope = normalizeEnvelope({
+    ...decisionPayload,
+    cards: [{ ...baseCard, is_demo_data: true }],
+    stance: "supported",
+    decision: { ...claimDecision, claim_id: undefined, state: "supported", n_polarized: badCount },
+    claim_decisions: [{ ...claimDecision, state: "supported", n_polarized: badCount }],
+  }, "test")
+  if (envelope.stance !== "insufficient" || envelope.decision !== null || envelope.claimDecisions.length !== 0) {
+    throw new Error("非法计数或伪造支持判定未被降级")
+  }
+}
+const forgedSupport = normalizeEnvelope({
+  ...decisionPayload,
+  stance: "supported",
+  decision: { ...claimDecision, claim_id: undefined, state: "supported" },
+  claim_decisions: [{ ...claimDecision, state: "supported" }],
+}, "test")
+if (forgedSupport.stance !== "insufficient" || forgedSupport.decision !== null || forgedSupport.claimDecisions.length !== 0) {
+  throw new Error("与证据卡不一致的支持判定仍被信任")
 }
 let malformedEnvelopeRejected = false
 try {
@@ -664,6 +724,8 @@ check("相关但未归属" in r, "real: 相关但未归属证据单独呈现")
 check(r.count("缺少有效数据（L1 零样本）") >= 3, "real: 三组零样本空状态")
 check("L1 消费者 × L2 从业经验" in r and "缺消费者证据" in r, "real: 结构化跨来源对照显示证据缺口")
 check("当前假设：容量越大越好" in r, "real: 验证计划绑定当前假设")
+check("qcol-tab-questions" in r and "qcol-tab-interview" in r and "qcol-tab-prototype" in r and "qcol-tab-ab" in r, "real: 验证建议标签 ID 唯一且完整")
+check("qcol-tab-undefined" not in r, "real: 验证建议标签不使用 undefined ID")
 check("两版待测试文案" in r and "A 版" in r and "B 版" in r, "real: 当前假设直接生成两版文案")
 check("导出案例证据包" in r and "复制完整验证计划" in r, "real: 案例证据包与计划导出入口存在")
 check("L1 数据导入模板" in r and "补齐 source_id" in r, "real: L1 数据导入模板入口与补齐提示存在")

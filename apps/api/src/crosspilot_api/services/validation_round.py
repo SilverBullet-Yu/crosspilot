@@ -16,6 +16,7 @@ from .claims import is_valid_claim_id
 from .pii import contains_pii
 
 DEFAULT_OUTPUT_DIR = REPO_ROOT / "data" / "validation_rounds"
+MAX_ARCHIVE_TOTAL_BYTES = 5 * 1024 * 1024
 _ROUND_ID_RE = re.compile(r"round-[a-z0-9-]{4,90}")
 _SNAPSHOT_SHA_RE = re.compile(r"[0-9a-f]{64}")
 _DECISIONS = {"", "keep", "modify", "pause", "reject"}
@@ -370,7 +371,13 @@ def load_validation_rounds_archive_data(
     records: list[ValidationRoundRecord] = []
     digests: list[str] = []
     seen_ids: set[str] = set()
-    for path in sorted(output_dir.glob("*.json")):
+    archive_files = sorted(output_dir.glob("*.json"))
+    total_bytes = sum(path.stat().st_size for path in archive_files)
+    if total_bytes > MAX_ARCHIVE_TOTAL_BYTES:
+        raise ValidationRoundError(
+            f"轮次归档总大小 {total_bytes} 字节超过上限 {MAX_ARCHIVE_TOTAL_BYTES}"
+        )
+    for path in archive_files:
         try:
             payload = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, ValueError) as exc:
@@ -423,10 +430,17 @@ def write_validation_round(
         "record_sha256": digest,
         "record": asdict(record),
     }
+    serialized = json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
+    current_bytes = sum(item.stat().st_size for item in output_dir.glob("*.json"))
+    replaced_bytes = path.stat().st_size if path.exists() else 0
+    if current_bytes - replaced_bytes + len(serialized.encode("utf-8")) > MAX_ARCHIVE_TOTAL_BYTES:
+        raise ValidationRoundError(
+            f"轮次归档将超过 {MAX_ARCHIVE_TOTAL_BYTES} 字节上限；请先归档或清理旧记录"
+        )
     output_dir.mkdir(parents=True, exist_ok=True)
     try:
         with path.open("x", encoding="utf-8") as handle:
-            handle.write(json.dumps(payload, ensure_ascii=False, indent=2) + "\n")
+            handle.write(serialized)
     except FileExistsError:
         try:
             existing = json.loads(path.read_text(encoding="utf-8"))

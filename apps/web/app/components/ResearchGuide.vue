@@ -166,12 +166,12 @@ const sectionDetails: Record<SectionId, DetailId[]> = {
   boundaries: ["scope", "unknown", "locale", "action"],
 }
 
-const currentSection = computed(() => sections.find((section) => section.id === activeSection.value) ?? sections[0])
+const currentSection = computed(() => sections.find((section) => section.id === activeSection.value) ?? sections[0]!)
 const currentDetail = computed(() => details[activeDetail.value])
 
 function selectSection(id: SectionId) {
   activeSection.value = id
-  activeDetail.value = sectionDetails[id][0]
+  activeDetail.value = sectionDetails[id][0]!
 }
 
 function onKeydown(event: KeyboardEvent) {

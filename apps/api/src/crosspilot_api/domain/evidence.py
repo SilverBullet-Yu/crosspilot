@@ -153,6 +153,14 @@ class EvidenceCard:
         ]
         if missing:
             raise ValueError(f"证据卡缺少必现字段: {missing}")
+        if self.stance not in set(Stance):
+            raise ValueError("证据卡 stance 非法")
+        if self.sample_size is not None and (
+            isinstance(self.sample_size, bool)
+            or not isinstance(self.sample_size, int)
+            or self.sample_size < 0
+        ):
+            raise ValueError("sample_size 必须为非负整数或 None")
         if self.relevance not in {"relevant", "irrelevant"}:
             raise ValueError(f"证据卡 relevance 非法: {self.relevance}")
         if self.aspect_terms:
@@ -212,7 +220,12 @@ def can_support_preference_claim(cards: list[EvidenceCard]) -> bool:
 
     该判断仍受非随机样本限制，不得外推为总体消费者偏好。
     """
-    return decide(cards).state in {DecisionState.SUPPORTED, DecisionState.REFUTED}
+    return decide(cards).state in {DecisionState.SUPPORTED, DecisionState.REFUTED} and any(
+        card.level is EvidenceLevel.L1
+        and not card.is_demo_data
+        and card.relevance == "relevant"
+        for card in cards
+    )
 
 
 def stance_of_card(card: EvidenceCard) -> Stance:
@@ -254,6 +267,29 @@ def decide(cards: list[EvidenceCard]) -> Decision:
         )
 
     l1_cards = [cards[i] for i in l1_positions]
+    required = ("review_id", "market", "source_id", "authorization", "authorization_ref")
+    invalid_real_l1 = any(
+        not card.is_demo_data and any(not getattr(card, field) for field in required)
+        for card in l1_cards
+    )
+    mixed_l1 = any(card.is_demo_data for card in l1_cards) and any(
+        not card.is_demo_data for card in l1_cards
+    )
+    if invalid_real_l1 or mixed_l1:
+        return Decision(
+            state=DecisionState.INSUFFICIENT,
+            gate_status=GateStatus.NO_L1,
+            support_interval=None,
+            oppose_interval=None,
+            n_total=len(cards),
+            n_l1=0,
+            n_polarized=0,
+            n_insufficient=0,
+            dedup_clusters=0,
+            dedup_duplicated=0,
+            dedup_by_card=tuple(dedup_by_card),
+            power_note=power_note(0),
+        )
     infos = deduplicate(
         [card.excerpt for card in l1_cards],
         [card.stance.value for card in l1_cards],

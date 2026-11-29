@@ -23,6 +23,11 @@ def _card(excerpt: str, stance: Stance, *, dedup: DedupInfo) -> EvidenceCard:
         stance=stance,
         claim_id="capacity",
         dedup=dedup,
+        review_id="review-1",
+        market="de",
+        source_id="brand-export",
+        authorization="品牌授权导出",
+        authorization_ref="brand-2026",
     )
 
 

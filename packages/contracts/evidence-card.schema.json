@@ -10,7 +10,7 @@
     "language": { "type": "string", "description": "BCP-47，如 de / zh-CN" },
     "published_on": { "type": "string", "format": "date" },
     "level": { "enum": ["L1", "L2", "L3"], "description": "L2/L3 不得单独支撑偏好结论" },
-    "sample_size": { "type": ["integer", "null"], "description": "null 须在卡面标注偏差" },
+    "sample_size": { "type": ["integer", "null"], "minimum": 0, "description": "null 须在卡面标注偏差" },
     "stance": { "enum": ["support", "oppose", "insufficient"], "description": "卡级立场信号（判定管道输入）；判定输出见包络 decision.state" },
     "is_demo_data": { "type": "boolean", "default": false, "description": "true 时必须显式标识「演示数据」，不与真实反馈同卡混排" },
     "claim_id": { "type": ["string", "null"], "description": "卖点假设 ID；预置 capacity/features/price，也支持小写字母/数字/-/_ 的自定义 ID；相关但未归属为 unassigned，不相关评论为 null" },

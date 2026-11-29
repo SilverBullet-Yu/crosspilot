@@ -10,6 +10,9 @@ export interface L1ImportTemplate {
   source_id: string
   authorization: string
   authorization_ref: string
+  authorization_evidence_sha256: string
+  authorization_reviewed_by: string
+  authorization_reviewed_at: string
   authorization_scope: ["internal_product_validation"]
   claim_terms: Record<string, string[]>
   is_demo_data: false
@@ -47,6 +50,9 @@ export function buildL1ImportTemplate(
     source_id: "",
     authorization: "",
     authorization_ref: "",
+    authorization_evidence_sha256: "",
+    authorization_reviewed_by: "",
+    authorization_reviewed_at: "",
     authorization_scope: ["internal_product_validation"],
     claim_terms: claimTerms,
     is_demo_data: false,

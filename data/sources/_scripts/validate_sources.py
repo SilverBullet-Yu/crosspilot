@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import argparse
 import csv
 import json
 import sys
@@ -24,7 +25,7 @@ MANIFEST_KEYS = ("source", "tier", "license", "requires_credential",
 REGISTRY_KEY_BY_DIR = {"eurostat_isoc": "eurostat", "gdelt": "gdelt_doc"}
 
 
-def check(dir_: Path) -> list[str]:
+def check(dir_: Path, *, public: bool = False) -> list[str]:
     errs: list[str] = []
     name = dir_.name
 
@@ -33,7 +34,7 @@ def check(dir_: Path) -> list[str]:
             errs.append(f"{name}: 缺 {f}")
 
     tables = [p for p in dir_.glob("*.csv") if not p.name.startswith("provenance")]
-    if not tables:
+    if not tables and not (public and name == "marc"):
         errs.append(f"{name}: 缺主表 CSV")
     for t in tables:
         with t.open(encoding="utf-8-sig") as fh:
@@ -78,11 +79,16 @@ def check(dir_: Path) -> list[str]:
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--public", action="store_true", help="允许公开仓库缺少 MARC 主表并显式告警")
+    args = parser.parse_args()
     dirs = sorted(d for d in SOURCES.iterdir()
                   if d.is_dir() and not d.name.startswith("_"))
+    if args.public:
+        print("[PUBLIC] 公开仓库模式：MARC 主表按许可不分发；其余结构校验照常执行")
     all_errs: list[str] = []
     for d in dirs:
-        errs = check(d)
+        errs = check(d, public=args.public)
         status = "OK" if not errs else f"{len(errs)} 项问题"
         print(f"[{status:>9s}] {d.name}")
         all_errs.extend(errs)

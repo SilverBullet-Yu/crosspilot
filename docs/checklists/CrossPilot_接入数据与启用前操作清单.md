@@ -38,7 +38,7 @@
 - [ ] 有已知缺口/禁令的，写进该源 `README.md` 并在 manifest 声明（参照 gdelt 的 SPARSE 写法）
 
 **A4. 验证**
-- [ ] `bash scripts/check.sh` 六道全绿（ruff / mypy strict / 全量测试 / 数据区结构校验 / 时间覆盖校验 / 质量校验）
+- [ ] `bash scripts/check.sh` 八道全绿（ruff / mypy strict / 全量测试 / Schema 契约指纹 / 演示数据与 fixtures 复现校验 / 数据区结构校验 / 时间覆盖校验 / 质量校验）
 - [ ] `docs/devlog/` 当日文件追加记录
 
 ### 路径 B：知乎演示快照 → `data/snapshots/`
@@ -52,7 +52,8 @@
 ### 路径 B2：授权德国 L1 本地导入 → `data/snapshots/l1/`
 
 - [ ] 授权范围明确覆盖内部产品验证；`authorization_scope` 至少包含 `internal_product_validation`，模型处理/赛事演示/公开展示分别声明；若计划公开展示评论，还需覆盖该用途，并留存可审计的 `authorization_ref`
-- [ ] 优先从工作台导出 `crosspilot-l1-import-template.json` 获取 query 与自定义 `claim_terms`；模板不含评论/授权凭据，补齐 `source_id`、`authorization`、`authorization_ref`、`cards` 前不得导入
+- [ ] 优先从工作台导出 `crosspilot-l1-import-template.json` 获取 query 与自定义 `claim_terms`；模板不含评论/授权凭据，补齐 `source_id`、`authorization`、`authorization_ref`、`authorization_evidence_sha256`、`authorization_reviewed_by`、`authorization_reviewed_at`、`cards` 前不得导入
+- [ ] 授权证据哈希、复核人与复核日期要么全缺（旧快照可读但 readiness 阻塞），要么齐全；readiness 只确认本地声明已复核，不代表独立验证授权真实性
 - [ ] CSV/JSON 每条评论含原始 `review_id`、`excerpt`、`source_url`、`published_on`、`language`；已归属相关评论含 `claim_id`，相关但未归属评论标记 `claim_id=unassigned`，不相关评论设 `relevance=irrelevant` 且不填 `claim_id`
 - [ ] 自定义卖点使用 JSON 顶层 `claim_terms` 声明 1–20 个本地语言术语；同一 `claim_id` 范围一致，术语进入快照哈希、API `aspect_terms` 与复核回导 JSON
 - [ ] 市场固定 `de`；`source_id`、`authorization`、`authorization_ref` 非空；原始 `review_id` 文件内唯一
@@ -119,7 +120,7 @@
 ### B5. 产品级强制项与最终验证
 
 - [ ] 证据不足渲染为独立空状态卡片；证据冲突左右并排原文（缺一即功能未完成）
-- [ ] `bash scripts/check.sh` 六道全绿（fresh clone 时 MARC 主表与 OpenAlex raw 完整性校验可能因材料不入库而失败，须按 README 说明区分预期缺项）
+- [ ] `bash scripts/check.sh` 八道全绿；fresh clone 的 CI 使用 `validate_sources.py --public` 与 `validate_quality.py --public`，明确跳过 MARC 主表和未分发 raw，不把预期缺项当绿灯
 - [ ] `bash scripts/check_web.sh` 100 断言全绿；录屏/提交前必跑
 - [ ] 演示 Runbook（`docs/demo/演示说明.md`）三场景可达，截图与当前版本一致
 - [ ] GitHub public 仓库 `SilverBullet-Yu/crosspilot` 的 `main` 与本地一致，最近一次 push 的 CI 为 success

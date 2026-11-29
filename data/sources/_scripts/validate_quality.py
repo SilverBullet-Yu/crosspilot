@@ -21,6 +21,7 @@ validate_sources.py 只看"四件套齐全 + 主表非空 + 许可字段 + 截�
 
 from __future__ import annotations
 
+import argparse
 import csv
 import hashlib
 import json
@@ -365,8 +366,16 @@ CHECKS = (
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--public", action="store_true", help="跳过公开仓库未分发的 raw 完整性校验并显式告警")
+    args = parser.parse_args()
+    checks = CHECKS
+    if args.public:
+        skipped = {"OpenAlex raw 逐页落盘", "留痕哈希与 raw 文件一致"}
+        checks = tuple(item for item in CHECKS if item[0] not in skipped)
+        print("[PUBLIC] 公开仓库模式：跳过依赖未分发 raw 的校验：" + "、".join(sorted(skipped)))
     all_errs: list[str] = []
-    for label, fn in CHECKS:
+    for label, fn in checks:
         errs = fn()
         status = "OK" if not errs else f"{len(errs)} 项问题"
         print(f"[{status:>9s}] {label}")
@@ -377,7 +386,7 @@ def main() -> int:
         for e in all_errs:
             print(f"  - {e}")
         return 1
-    print(f"\n{len(CHECKS)} 项质量校验全部通过")
+    print(f"\n{len(checks)} 项质量校验全部通过")
     return 0
 
 

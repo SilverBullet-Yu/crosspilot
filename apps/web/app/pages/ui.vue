@@ -216,19 +216,19 @@ function validateDemo() {
         <div class="ui-grid">
           <CpPanel class="ui-demo">
             <p class="ui-demo__label">Default / hint / disabled</p>
-            <CpField label="卖点标题" hint="使用可被消费者反馈检验的具体表述。" #default="{ inputId, 'described-by': describedBy, invalid, required }">
+            <CpField label="卖点标题" hint="使用可被消费者反馈检验的具体表述。" #default="{ inputId, describedBy, invalid, required }">
               <input :id="inputId" :aria-describedby="describedBy" :aria-invalid="invalid" :aria-required="required" value="隔层越多越好" />
             </CpField>
-            <CpField label="只读字段" #default="{ inputId, 'described-by': describedBy, invalid, required }">
+            <CpField label="只读字段" #default="{ inputId, describedBy, invalid, required }">
               <input :id="inputId" :aria-describedby="describedBy" :aria-invalid="invalid" :aria-required="required" value="claim_id: capacity" readonly />
             </CpField>
-            <CpField label="禁用字段" #default="{ inputId, 'described-by': describedBy, invalid, required }">
+            <CpField label="禁用字段" #default="{ inputId, describedBy, invalid, required }">
               <input :id="inputId" :aria-describedby="describedBy" :aria-invalid="invalid" :aria-required="required" value="授权范围不可修改" disabled />
             </CpField>
           </CpPanel>
           <CpPanel class="ui-demo">
             <p class="ui-demo__label">Required / invalid</p>
-            <CpField label="复核说明" required :error="formError || undefined" hint="说明为什么支持、反对、不相关或未归属。" #default="{ inputId, 'described-by': describedBy, invalid, required }">
+            <CpField label="复核说明" required :error="formError || undefined" hint="说明为什么支持、反对、不相关或未归属。" #default="{ inputId, describedBy, invalid, required }">
               <input :id="inputId" v-model="formNote" :aria-describedby="describedBy" :aria-invalid="invalid" :aria-required="required" placeholder="输入复核说明" />
             </CpField>
             <div class="ui-row">

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import date
 from enum import StrEnum
 
 from ..domain.evidence import Decision, DecisionState, EvidenceCard, EvidenceLevel
@@ -54,6 +55,12 @@ class CaseReadiness:
     market_effect_claim_allowed: bool = False
     snapshot_sha256: str | None = None
     rounds_archive_sha256: str | None = None
+    audited_claim_ids: tuple[str, ...] = ()
+    scope_is_subset: bool = False
+    authorization_evidence_sha256: str | None = None
+    authorization_reviewed_by: str | None = None
+    authorization_reviewed_at: str | None = None
+    authorization_review_complete: bool = False
 
 
 def _round_references_card(
@@ -91,6 +98,9 @@ def assess_case_readiness(
     rounds: list[ValidationRoundRecord],
     snapshot_sha256: str | None = None,
     rounds_archive_sha256: str | None = None,
+    authorization_evidence_sha256: str | None = None,
+    authorization_reviewed_by: str | None = None,
+    authorization_reviewed_at: str | None = None,
 ) -> CaseReadiness:
     l1_cards = [card for card in cards if card.level is EvidenceLevel.L1]
     real_l1 = [card for card in l1_cards if not card.is_demo_data]
@@ -136,12 +146,18 @@ def assess_case_readiness(
         and snapshot_sha256 is not None
         and round_record.l1SnapshotSha256 == snapshot_sha256
     ]
-    confirmed_rounds = [
+    status_matched_rounds = [
         round_record
         for round_record in real_confirmed_rounds
+        if round_record.status == claim_decisions[round_record.claimId].state.value
+    ]
+    stale_status_rounds = len(real_confirmed_rounds) - len(status_matched_rounds)
+    confirmed_rounds = [
+        round_record
+        for round_record in status_matched_rounds
         if any(_round_references_card(round_record, card) for card in real_l1)
     ]
-    invalid_reference_rounds = len(real_confirmed_rounds) - len(confirmed_rounds)
+    invalid_reference_rounds = len(status_matched_rounds) - len(confirmed_rounds)
     confirmed_by_claim = {
         claim_id: sum(round_record.claimId == claim_id for round_record in confirmed_rounds)
         for claim_id in known_claims
@@ -166,12 +182,26 @@ def assess_case_readiness(
         confirmed_by_claim[claim_id] > 0 for claim_id in known_claims
     ) and paired_prototype_complete
     valid_market = market.lower() == "de"
+    review_date_valid = False
+    if authorization_reviewed_at:
+        try:
+            review_date_valid = date.fromisoformat(authorization_reviewed_at) <= date.today()
+        except ValueError:
+            review_date_valid = False
+    authorization_review_complete = bool(
+        authorization_evidence_sha256
+        and len(authorization_evidence_sha256) == 64
+        and all(char in "0123456789abcdef" for char in authorization_evidence_sha256)
+        and authorization_reviewed_by
+        and review_date_valid
+    )
     base_ready = (
         bool(query.strip())
         and valid_market
         and bool(real_l1)
         and not provenance_missing
         and demo_count == 0
+        and authorization_review_complete
     )
 
     if not base_ready:
@@ -202,6 +232,18 @@ def assess_case_readiness(
             "授权德国 L1",
             CheckStatus.PASS if real_l1 else CheckStatus.FAIL,
             f"真实 L1 {len(real_l1)} 条；演示 L1 {demo_count} 条",
+        ),
+        ReadinessCheck(
+            "authorization_review",
+            "授权证据复核",
+            CheckStatus.PASS if authorization_review_complete else CheckStatus.PENDING,
+            (
+                f"证据 SHA-256={authorization_evidence_sha256}；"
+                f"复核人={authorization_reviewed_by}；复核日期={authorization_reviewed_at}；"
+                "仅证明本地声明已复核，不代表独立验证授权真实性"
+                if authorization_review_complete
+                else "缺少授权证据 SHA-256、复核人或复核日期"
+            ),
         ),
         ReadinessCheck(
             "provenance",
@@ -244,7 +286,8 @@ def assess_case_readiness(
             "operator_trial",
             "运营试用确认",
             CheckStatus.PASS if trial_complete else CheckStatus.PENDING,
-            f"有效证据引用轮次 {len(confirmed_rounds)}/{len(real_confirmed_rounds)}；"
+            f"有效证据引用轮次 {len(confirmed_rounds)}/{len(status_matched_rounds)}；"
+            f"状态不一致旧轮次 {stale_status_rounds}；"
             "每条卖点均需至少 1 轮引用真实 review_id + source_url",
         ),
     ]
@@ -254,6 +297,10 @@ def assess_case_readiness(
         next_actions.append("先确定商品查询词与德国市场。")
     if not real_l1:
         next_actions.append("取得品牌授权评论导出或 Amazon 书面许可，再导入真实德国 L1。")
+    if not authorization_review_complete:
+        next_actions.append(
+            "补齐授权证据 SHA-256、复核人与复核日期；readiness 只确认本地声明已复核。"
+        )
     if provenance_missing:
         next_actions.append("补齐缺失的 review_id、来源、日期、市场与授权依据。")
     if demo_count:
@@ -267,6 +314,10 @@ def assess_case_readiness(
         )
     if not sample_ready:
         next_actions.append("补充样本，使每条卖点去重后有极性样本达到 n≥30；不足时保持探索性状态。")
+    if stale_status_rounds:
+        next_actions.append(
+            "状态与当前判定不一致的旧轮次仅保留历史，不计入完成；请复核后生成一致轮次。"
+        )
     if invalid_reference_rounds:
         next_actions.append(
             "为运营轮次补充该卖点真实评论的 review_id: source_url 引用；"
@@ -319,4 +370,10 @@ def assess_case_readiness(
         confirmed_rounds=len(confirmed_rounds),
         snapshot_sha256=snapshot_sha256,
         rounds_archive_sha256=rounds_archive_sha256,
+        audited_claim_ids=tuple(sorted(known_claims)),
+        scope_is_subset=bool(available_claims - known_claims),
+        authorization_evidence_sha256=authorization_evidence_sha256,
+        authorization_reviewed_by=authorization_reviewed_by,
+        authorization_reviewed_at=authorization_reviewed_at,
+        authorization_review_complete=authorization_review_complete,
     )

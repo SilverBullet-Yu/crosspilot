@@ -18,7 +18,7 @@
 - raw/ 保留每次调用的 JSON-stat 原始响应，已存在且非空则跳过下载，
   可反复运行至完整，不重复请求；
 - 主表每次从本地 raw 重建，不发网络请求；
-- provenance.csv 按 URL 去重合并（保留最新一次调用），重跑不丢历史留痕。
+- provenance.csv 追加每次调用，同 URL 重试也保留独立历史记录。
 """
 
 from __future__ import annotations
@@ -204,31 +204,30 @@ def parse_raw_files() -> tuple[list[list[object]], dict[str, Any]]:
     return rows, meta
 
 
-def read_existing_provenance(path: Path) -> dict[str, list[str]]:
-    """读取既有 provenance.csv，按 URL 建索引（保留最新一次调用）。"""
-    merged: dict[str, list[str]] = {}
+def read_existing_provenance(path: Path) -> list[list[str]]:
+    """读取既有 provenance.csv，保留全部历史调用。"""
+    rows: list[list[str]] = []
     if not path.exists():
-        return merged
+        return rows
     with path.open(encoding="utf-8") as fh:
-        for r in csv.reader(fh):
-            if not r or r[0] == "source" or len(r) < 8:
+        for row in csv.reader(fh):
+            if not row or row[0] == "source" or len(row) < 8:
                 continue
-            merged[r[1]] = r
-    return merged
+            rows.append(row)
+    return rows
 
 
-def write_provenance(prov: Provenance, kept: dict[str, list[str]]) -> Path:
-    """合并写入：新调用覆盖同 URL 旧记录，跳过下载的保留历史留痕。"""
-    for c in prov.calls:
-        kept[c.url] = [c.source, c.url, str(c.http_status), str(c.bytes_len),
-                       f"{c.elapsed_s:.2f}", c.sha256, c.fetched_at, c.note]
+def write_provenance(prov: Provenance, kept: list[list[str]]) -> Path:
+    """追加新调用，不用同 URL 的最新记录覆盖失败或重试历史。"""
     path = OUT / "provenance.csv"
     with path.open("w", newline="", encoding="utf-8") as fh:
-        w = csv.writer(fh)
-        w.writerow(["source", "url", "http_status", "bytes", "elapsed_s",
-                    "sha256", "fetched_at_utc", "note"])
-        for r in kept.values():
-            w.writerow(r)
+        writer = csv.writer(fh)
+        writer.writerow(["source", "url", "http_status", "bytes", "elapsed_s",
+                         "sha256", "fetched_at_utc", "note"])
+        writer.writerows(kept)
+        for call in prov.calls:
+            writer.writerow([call.source, call.url, str(call.http_status), str(call.bytes_len),
+                             f"{call.elapsed_s:.2f}", call.sha256, call.fetched_at, call.note])
     return path
 
 

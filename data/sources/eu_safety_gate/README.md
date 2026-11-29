@@ -84,6 +84,7 @@
 | `measures` | 采取的措施，**截断至 400 字符**，已清洗 PII |
 | `notifying_country` / `country_of_origin` | 通报国 / 原产国 |
 | `de_relation` | 德国关系分类，见上表 |
+| `source_url` | raw XML `<reference>` 原样持久化的官方通知页 URL；运行期只读主表，缺失或非官方格式时 fail-closed，不生成推导链接 |
 
 ## 七、接口注意事项（实测，已在脚本处理）
 

@@ -366,7 +366,7 @@ function clearDrafts() {
                 required
                 class="trial__field review-card__note"
                 :error="errorsFor(card).length ? `仍缺：${errorsFor(card).join('、')}` : undefined"
-                #default="{ inputId, 'described-by': describedBy, invalid, required }"
+                #default="{ inputId, describedBy, invalid, required }"
               >
                 <textarea
                   :id="inputId"

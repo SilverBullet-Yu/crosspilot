@@ -94,6 +94,14 @@ class ZhihuExtraction:
 _HTML_TAG_RE = re.compile(r"<[^>]+>")
 _EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 _PHONE_RE = re.compile(r"(?<!\d)(?:1[3-9]\d{9}|0\d{2,3}-\d{7,8})(?!\d)")
+_CN_ADDRESS_RE = re.compile(
+    r"[\u4e00-\u9fff]{2,}(?:省|市|区|县|自治区)?"
+    r"[\u4e00-\u9fff0-9]{0,20}(?:路|街|巷|号|室|栋|单元)\d*"
+)
+_CN_ID_RE = re.compile(r"(?<!\d)\d{17}[\dXx](?!\d)")
+_CN_NAME_RE = re.compile(
+    r"(?:我叫|我的名字是|姓名是|联系人\s*[:：])\s*[\u4e00-\u9fff]{2,4}"
+)
 _INTL_PHONE_RE = re.compile(
     r"(?<!\w)(?:\+|00)\d{1,3}[\s.-]*(?:\(?\d{1,4}\)?[\s.-]*){1,4}\d{1,4}(?!\w)"
 )
@@ -139,6 +147,9 @@ def sanitize_excerpt(text: str) -> str:
     plain = _INTL_PHONE_RE.sub(_CONTACT_PLACEHOLDER, plain)
     plain = _EMAIL_RE.sub(_CONTACT_PLACEHOLDER, plain)
     plain = _PHONE_RE.sub(_CONTACT_PLACEHOLDER, plain)
+    plain = _CN_ADDRESS_RE.sub(_PERSON_PLACEHOLDER, plain)
+    plain = _CN_ID_RE.sub(_PERSON_PLACEHOLDER, plain)
+    plain = _CN_NAME_RE.sub(_PERSON_PLACEHOLDER, plain)
     return plain.strip()[:EXCERPT_MAX_CHARS]
 
 

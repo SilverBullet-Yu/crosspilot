@@ -52,8 +52,8 @@ class Provenance:
     def record(self, call: Call) -> None:
         self.calls.append(call)
 
-    def write(self) -> Path:
-        path = self.out_dir / "provenance.csv"
+    def write(self, filename: str = "provenance.csv") -> Path:
+        path = self.out_dir / filename
         needs_header = not path.exists() or path.stat().st_size == 0
         with path.open("a" if not needs_header else "w", newline="", encoding="utf-8") as fh:
             w = csv.writer(fh)

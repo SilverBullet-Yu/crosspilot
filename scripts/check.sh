@@ -16,6 +16,13 @@ echo "==> mypy"
 echo "==> pytest（含硬约束回归）"
 "$PY" -m pytest apps/api -q
 
+echo "==> 演示数据与前端 fixtures 复现校验"
+"$PY" scripts/check_demo_dataset.py --check
+"$PY" scripts/gen_web_fixtures.py --check
+
+echo "==> Schema 契约指纹与安全不变量"
+"$PY" scripts/check_contract_schema.py --check
+
 echo "==> 数据区结构校验"
 "$PY" data/sources/_scripts/validate_sources.py
 

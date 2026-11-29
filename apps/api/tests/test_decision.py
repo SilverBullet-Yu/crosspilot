@@ -18,6 +18,7 @@ from crosspilot_api.domain.evidence import (
     EvidenceLevel,
     GateStatus,
     Stance,
+    can_support_preference_claim,
     decide,
     decide_by_claim,
 )
@@ -247,3 +248,31 @@ class TestClaimDecisions:
         assert decision.state is DecisionState.INSUFFICIENT
         assert decision.n_polarized == 1
         assert decision.dedup_duplicated == 29
+
+    def test_demo_only_cannot_support_preference_claim(self) -> None:
+        assert decide(_l1_batch(30, 0)).state is DecisionState.SUPPORTED
+        assert not can_support_preference_claim(_l1_batch(30, 0))
+
+    def test_mixed_real_and_demo_l1_is_rejected(self) -> None:
+        real = replace(
+            _card(Stance.SUPPORT), is_demo_data=False, review_id="r1", market="de",
+            source_id="brand", authorization="授权", authorization_ref="contract-1",
+        )
+        decision = decide([real, _card(Stance.SUPPORT)])
+        assert decision.state is DecisionState.INSUFFICIENT
+        assert decision.gate_status is GateStatus.NO_L1
+
+    def test_real_l1_requires_provenance(self) -> None:
+        card = replace(_card(Stance.SUPPORT), is_demo_data=False)
+        decision = decide([card])
+        assert decision.state is DecisionState.INSUFFICIENT
+        assert decision.gate_status is GateStatus.NO_L1
+
+    @pytest.mark.parametrize("sample_size", [-1, 1.5, True])
+    def test_invalid_sample_size_is_rejected(self, sample_size: object) -> None:
+        with pytest.raises(ValueError, match="sample_size"):
+            replace(_card(Stance.SUPPORT), sample_size=sample_size)  # type: ignore[arg-type]
+
+    def test_null_stance_is_rejected(self) -> None:
+        with pytest.raises(ValueError, match="stance"):
+            replace(_card(Stance.SUPPORT), stance=None)  # type: ignore[arg-type]
