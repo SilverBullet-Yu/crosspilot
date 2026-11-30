@@ -14,7 +14,7 @@
 
 **功能验收更新：2026-11-30（功能验收、可访问性与 CI 收口）**：新增 Vitest 纯函数测试与 Playwright Chromium E2E，并纳入 CI；修复夜间模式辅助文字对比度、`html lang`、meta description、Logo/主题按钮可访问名称、证据区域与引导弹窗语义，新增 `robots.txt` / `llms.txt`。浏览器实测工作台假设编辑/自定义创建/行动勾选/轮次草稿/运营记录持久化与隐私拦截，390px 下五个页面无横向溢出；Lighthouse 桌面快照的可访问性、最佳实践、SEO、代理可访问性树均为 100。CI 的 Ruff 调用改为 Python 模块入口并输出 GitHub 注解，5 个带 shebang 的 Python CLI 脚本补齐可执行模式，解决 Linux `EXE001`。当前 `check.sh` 八道全绿（Ruff、mypy strict 27 文件、**451 测试**、Schema、演示/fixtures、9 来源结构/时间/质量）；`check_web.sh` 通过 vue-tsc、生产构建与 **118/118 SSR**；前端单元 **48/48**、Chromium E2E **10/10**。`main` 已推送并与 `origin/main` 同步，最新 CI `api` / `web` 均 success。真实德国 L1、人工复核/样本门禁、真人运营试用与 LLM 真实评测仍未完成，readiness 保持 `blocked`。
 
-**最新更新：2026-11-30（开发文档全量复核与 Git 整理）**：完成根 README、`docs/`、数据源说明、ADR、需求、演示、研究、设计规范与环境模板的全量复核，修正授权证据复核门禁、API 包络字段、conflict 34 张卡、Comtrade/DeepL/eBay 的实现边界、GERestaurant/USAGE 保守许可、GDELT `34/730=4.7%` 覆盖、Amazon 整片重下、失效路径与来源时效口径；`.gitignore` 补齐运营/轮次 pending 草稿。临时复现确认 `capture_zhihu_snapshot.py` 在治理字段写入后未重算 `content_sha256`，生成快照无法加载，已列为 P1 阻塞，修复前禁止 `--overwrite`。本轮 `check.sh` 八道全绿（Ruff、mypy strict 27 文件、**451 测试**、Schema、演示/fixtures、9 来源结构/时间/质量）；`check_web.sh` **118/118 SSR**；Vitest **48/48**；E2E 首次默认 8 worker 有 1 项超时，单项与完整串行复跑均 **10/10**，远端同 HEAD CI `api` / `web` 均 success。42 个 Markdown 文件相对链接与标题锚点零断链；真实案例 readiness 仍 `blocked`，`--require-ready` 返回 1。
+**最新更新：2026-11-30（开发文档全量复核与 Git 整理）**：完成根 README、`docs/`、数据源说明、ADR、需求、演示、研究、设计规范与环境模板的全量复核，修正授权证据复核门禁、API 包络字段、conflict 34 张卡、Comtrade/DeepL/eBay 的实现边界、GERestaurant/USAGE 保守许可、GDELT `34/730=4.7%` 覆盖、Amazon 整片重下、失效路径与来源时效口径；`.gitignore` 补齐运营/轮次 pending 草稿。临时复现确认 `capture_zhihu_snapshot.py` 在治理字段写入后未重算 `content_sha256`，生成快照无法加载，已列为 P1 阻塞，修复前禁止 `--overwrite`。本轮 `check.sh` 八道全绿（Ruff、mypy strict 27 文件、**451 测试**、Schema、演示/fixtures、9 来源结构/时间/质量）；`check_web.sh` **118/118 SSR**；Vitest **48/48**；E2E 首次默认 8 worker 有 1 项超时，单项与完整串行复跑均 **10/10**。GitHub API 确认上一已推送提交 `9b513a7` 的 `api` / `web` CI 均 success；当前文档 HEAD 尚未推送。42 个 Markdown 文件相对链接与标题锚点零断链；真实案例 readiness 仍 `blocked`，`--require-ready` 返回 1。
 
 ---
 
@@ -236,7 +236,7 @@ hf-mirror.com → 官方 CDN 分片直下路径已打通（SHA-256 逐字节一�
 | ✅ P2-2 | 去重 1000 卡、归档 5 MiB、SSR 300 卡上限已实现 | 开发/文档 | 超限显式拒绝，不静默截断；全量测试通过 |
 | P2-3 | 注册 Destatis / Comtrade / OpenAlex / eBay / DeepL key，并向知乎确认参赛配额与 Token 补贴 | 待指派（需账号） | 均属外部凭据；eBay 只进企业假设栏，不进入消费者证据 |
 | 暂缓 | 录制演示视频 | 暂缓 | 按 2026-11-21 指示不录屏；提交窗口前再决定恢复，恢复时重跑双自检 |
-| 已完成 | GitHub public 仓库与 main 推送 | — | 关闭；`main` 与 `origin/main` 同步，最新 CI `api` / `web` 均 success |
+| 已完成 | GitHub public 仓库与 main 推送 | — | 关闭；`origin/main=9b513a7` 的 CI `api` / `web` 均 success，当前文档 HEAD 尚未推送 |
 
 **外部待办处置审计（2026-11-29，历史记录；当前优先级见上表）**：
 
@@ -248,7 +248,7 @@ hf-mirror.com → 官方 CDN 分片直下路径已打通（SHA-256 逐字节一�
 | 4 | 保留未完成 | 需 `LLM_API_BASE` / `LLM_API_KEY` / `LLM_MODEL` 凭据；适配器与评测入口已就绪 |
 | 5 | 保留未完成 | 需负责人或授权账号完成 Destatis / Comtrade / OpenAlex / eBay / DeepL 注册与 key 配置 |
 | 6 | 保留未完成 | 需向知乎官方确认参赛配额与 Token 补贴细则 |
-| 7 | 已完成 | public 仓库与 main 推送已完成；`main` 与 `origin/main` 同步，最新 CI `api` / `web` 均 success |
+| 7 | 已完成 | public 仓库与 main 推送已完成；`origin/main=9b513a7` 的 CI `api` / `web` 均 success，当前文档 HEAD 尚未推送 |
 
 **公开 L1 证据核验（2026-11-27）**：`amazon_reviews_multi` 官方停托管、许可仅限非商业学术研究且缺日期/商品信息；`amazon-reviews-pds` 未核验到合法德国旅行收纳子集；`paulsamuel-we/E-commerce-Customer-Behaviour-Dataset` 为合成数据。Amazon.de 商品公开评论候选经官方使用条件复核后否决：§3 禁止未经书面许可的系统性提取、数据挖掘与自动化收集，§5 仅授予非商业使用并禁止商业再利用；自动提取原文与元数据已删除，未进入仓库。真实 L1 只接受品牌授权导出或 Amazon 书面许可。2026-11-27 二次核验：USAGE 不公开 Amazon 原文且无日期；Mendeley v2 虽为 CC BY 4.0，但德国市场、日期、逐条来源与 `review_id` 未证实，文件端点返回 HTML 而非 XLSX；Allegro Reviews 为波兰语，Ciao 许可与德国子集未核实；Apple 德国区 App Store RSS 虽含日期、评论 ID 与原文，但官方条款仅限个人非商业使用并禁止自动抓取、复制与分析，均未准入。Hugging Face 德语关键词索引候选经核验为 AI 合成、无许可/日期/市场、Amazon 派生或商品描述，同样未准入。原始 `review_id` 已贯通授权导入、快照、API 与卡面，禁止用数组下标重写。核验来源：[Amazon.de 使用条件](https://www.amazon.de/gp/help/customer/display.html?nodeId=201909000)、[AWS Registry](https://registry.opendata.aws/amazon-reviews-ml/)、[Hugging Face 数据集卡](https://huggingface.co/datasets/amazon_reviews_multi)、[合成数据仓库说明](https://github.com/paulsamuel-we/E-commerce-Customer-Behaviour-Dataset)。
 

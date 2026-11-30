@@ -12,11 +12,11 @@ data/snapshots/
   l1/<查询词>_<时间戳>_<哈希>.json  # --versioned 版本化导入；当前目录不存在
 ```
 
-知乎快照文件 schema（校验口径：`apps/api/src/crosspilot_api/services/zhihu_snapshot.py`；德国 L1 的校验、授权与哈希口径见 `l1_import.py`）：
+知乎快照文件 schema（校验口径：`apps/api/src/crosspilot_api/services/zhihu_snapshot.py`；德国 L1 的校验、授权与哈希口径见 `apps/api/src/crosspilot_api/services/l1_import.py`）：
 顶层必现 `generated_at_utc` / `source_api` / `cards[]`；卡字段对齐
 `packages/contracts/evidence-card.schema.json`（六必现字段 + stance）+ `is_demo_data`，
 另附快照扩展 `title` / `author_anonymous_id`（作者匿名化，合规最小集见
-`services/zhihu_client.py`）。摘录一律 ≤300 字符（不落全文红线）。
+`apps/api/src/crosspilot_api/services/zhihu_client.py`）。摘录一律 ≤300 字符（不落全文红线）。
 
 **治理字段（2026-11-24 新增，修复 D-09）**，由 `validate_quality.py` 对
 `is_demo_data=false` 的快照强制校验：
