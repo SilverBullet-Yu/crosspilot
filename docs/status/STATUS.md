@@ -379,4 +379,4 @@ export ZHIHU_ACCESS_SECRET=<secret>
 cd apps/web && npm run dev
 ```
 
-新增数据源时必须同时做三件事，缺一则 `check.sh` 红灯：在 `apps/api/src/crosspilot_api/services/datasets.py:REGISTRY` 登记并由适配器显式调用闸门；产出四件套（README / 主表 / provenance / manifest，raw 为本地可选复核件）；覆盖不完整或存在截断时在 manifest 与 README 双向声明（基准语料用 `corpus_type: benchmark` + `time_coverage_applicable: false` 声明）。
+新增数据源时必须同时做三件事，缺一则 `check.sh` 红灯：在 `apps/api/src/crosspilot_api/services/datasets.py:REGISTRY` 登记并由适配器显式调用闸门；产出四件套（README / 主表 / provenance / manifest），raw 本地必须留存且公开仓库默认不分发；覆盖不完整或存在截断时在 manifest 与 README 双向声明（基准语料用 `corpus_type: benchmark` + `time_coverage_applicable: false` 声明）。
