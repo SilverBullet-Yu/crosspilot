@@ -16,9 +16,9 @@
 
 **开发文档全量复核与 Git 整理（2026-11-30）**：完成根 README、`docs/`、数据源说明、ADR、需求、演示、研究、设计规范与环境模板的全量复核，修正授权证据复核门禁、API 包络字段、conflict 34 张卡、Comtrade/DeepL/eBay 的实现边界、GERestaurant/USAGE 保守许可、GDELT `34/730=4.7%` 覆盖、Amazon 整片重下、失效路径与来源时效口径；`.gitignore` 补齐运营/轮次 pending 草稿。临时复现确认 `capture_zhihu_snapshot.py` 在治理字段写入后未重算 `content_sha256`，生成快照无法加载，当时已列为 P1 阻塞并禁止 `--overwrite`；该缺陷已在下一轮修复。本轮 `check.sh` 八道全绿（Ruff、mypy strict 27 文件、**451 测试**、Schema、演示/fixtures、9 来源结构/时间/质量）；`check_web.sh` **118/118 SSR**；Vitest **48/48**；E2E 首次默认 8 worker 有 1 项超时，单项与完整串行复跑均 **10/10**。GitHub API 确认当前已推送提交 `0120372` 的 `api` / `web` CI 均 success；本地与 `origin/main` 同步，工作区干净。42 个 Markdown 文件相对链接与标题锚点零断链；真实案例 readiness 仍 `blocked`，`--require-ready` 返回 1。
 
-**最新更新：2026-11-30（两路执行：工程收口 + 真实案例材料）**：A 路修复知乎捕获脚本在治理字段写入后未重算 `content_sha256` 的缺陷，复用加载器算法并补“生成→加载”回归；`check.sh` 八道全绿（Ruff、mypy strict 27 文件、**452 测试**、Schema、演示/fixtures、9 来源结构/时间/质量），`check_web.sh` 通过 vue-tsc、生产构建与 **118/118 SSR**，Vitest **48/48**，Chromium E2E 串行 **10/10**。B 路在 `docs/research/CrossPilot_证据_dim03_德国反馈获取路径.md` 补齐离线 JSON/CSV 模板、采样旁表、授权与数据处理确认单、运营现场分工和同组原型观察表；未生成或伪造真实 L1、运营轮次和评测报告。GitHub API 确认当前已推送提交 `0120372` 的 `api` / `web` CI 均 success；本轮代码与文档改动尚未提交或推送。真实案例 readiness 仍 `blocked`；赛事规则要求网页类提供公网可访问 Demo，托管按 2026-11-30 负责人指示视为已处理，不再列为项目阻塞，实际提交链接由负责人维护。
+**最新更新：2026-11-30（两路执行：工程收口 + 真实案例材料）**：A 路修复知乎捕获脚本在治理字段写入后未重算 `content_sha256` 的缺陷，复用加载器算法并补“生成→加载”回归；`check.sh` 八道全绿（Ruff、mypy strict 27 文件、**452 测试**、Schema、演示/fixtures、9 来源结构/时间/质量），`check_web.sh` 通过 vue-tsc、生产构建与 **118/118 SSR**，Vitest **48/48**，Chromium E2E 串行 **10/10**。B 路在 `docs/research/CrossPilot_证据_dim03_德国反馈获取路径.md` 补齐离线 JSON/CSV 模板、采样旁表、授权与数据处理确认单、运营现场分工和同组原型观察表；未生成或伪造真实 L1、运营轮次和评测报告。GitHub API 确认上一已推送提交 `0120372` 的 `api` / `web` CI 均 success；该轮代码与文档改动已纳入数据/代码提交 `57c8b0c`。真实案例 readiness 仍 `blocked`；赛事规则要求网页类提供公网可访问 Demo，托管按 2026-11-30 负责人指示视为已处理，不再列为项目阻塞，实际提交链接由负责人维护。
 
-**阻塞复检（2026-11-30）**：知乎 capture `--dry-run` 成功且零写入；`plan_l1_sample.py`、`eval_stance_baseline.py --dataset l1 --query`、`audit_case.py --require-ready` 均按预期返回 1，失败原因均为缺少授权德国 L1。`data/snapshots/l1/`、`data/validation_rounds/`、`data/reports/l1/` 仍不存在，`_eval_cache` 为空；知乎与 LLM 等凭据均未配置，`.env` 不存在。Qoder Sites 当前账号没有 CrossPilot 站点，本地也无 `.qoder.site` 描述符；公网 Demo 托管按负责人指示视为已处理，不再列为阻塞，实际提交链接由负责人维护。`main` 与 `origin/main` 均为 `0120372`，工作区含 30 个待提交文件；真实 L1、运营试用、模型实测与外部凭据仍是剩余阻塞。
+**阻塞复检（2026-11-30，提交前快照）**：知乎 capture `--dry-run` 成功且零写入；`plan_l1_sample.py`、`eval_stance_baseline.py --dataset l1 --query`、`audit_case.py --require-ready` 均按预期返回 1，失败原因均为缺少授权德国 L1。`data/snapshots/l1/`、`data/validation_rounds/`、`data/reports/l1/` 仍不存在，`_eval_cache` 为空；知乎与 LLM 等凭据均未配置，`.env` 不存在。Qoder Sites 当前账号没有 CrossPilot 站点，本地也无 `.qoder.site` 描述符；公网 Demo 托管按负责人指示视为已处理，不再列为阻塞，实际提交链接由负责人维护。`main` 与 `origin/main` 均为 `0120372`，工作区含 30 个待提交文件；真实 L1、运营试用、模型实测与外部凭据仍是剩余阻塞。
 
 **公开德国 L1 数据复检（2026-11-30）**：未找到同时满足“德国市场 + 旅行收纳包 + 逐条日期 + 原始评论 ID/出处 + 允许公开展示”的开放许可数据集。Amazon Reviews 2023 为 Apache-2.0，但官方字段无 marketplace/language，数据为 Amazon.com 美国站；MARC 含德语商品评论，但研究许可禁止重发布且无逐条日期；Amazon Customer Reviews PDS 虽含 marketplace/review_date，但公开卡片仍为学术研究用途并限制重发布。非商业不自动豁免平台条款、著作权或 GDPR。坚持不取得品牌授权时，可行替代是自行招募德国用户并取得明确同意后收集一手反馈，或把案例切换到已有开放许可覆盖的市场/品类；否则保持真实 L1 blocked。
 
@@ -26,7 +26,7 @@
 
 **美洲/东南亚路线复检（2026-11-30）**：美洲方面，美国 Amazon Reviews 2023（Apache-2.0）仍是首选；巴西 Olist 数据集为 CC BY-NC-SA 4.0，含 2016–2018 真实匿名订单、`review_id`、评论时间与商品表，可自动下载用于非商业案例，但评论是订单级、一个订单可能多商品，且无公开评论永久链接，需按数据集引用并履行署名/相同方式共享。墨西哥、阿根廷、智利未核到同时满足开放许可、商品归属、日期和原始出处的公开评论集；Mercado Libre 官方 API 需开发者/OAuth 授权，第三方抓取件不算开放数据。东南亚方面，Lazada/Shopee 官方开放平台需开发者账号、应用审核和 API 凭据，不等同于无需授权；公开 GitHub/Kaggle 评论集多存在许可不明、缺原始链接或仅情感标签的问题。已核到的印尼时尚评论集仅 2,000 条，含 `review_id`/日期/商品名，但许可与来源未确认，不作为正式 L1。结论：绝对无需账号/授权时，优先美国 Amazon Reviews 2023；能接受非商业 ShareAlike 时，可增加巴西 Olist；东南亚暂无可直接复用路线。
 
-**最新更新：2026-11-30（美国/巴西公开数据获取与入库）**：新增 `amazon_us_travel` 与 `olist_brazil` 两个 L1 数据源。美国从 Amazon Reviews 2023 的 Amazon_Fashion 完整 raw（约 2.5GB）中按商品元数据关键词与排除词筛出 **2,550 条评论 / 774 商品**，覆盖 2021-01 至 2023-08，时间密度 81.8%；巴西 Olist Version 2 全量 9 个 CSV 落盘，评论主表 **98,410 行**、评论—商品映射 **101,388 行**，实际评论日期 2016-10 至 2018-08。两国均已完成 provenance、manifest、README、PII 清洗与 raw 哈希校验，并登记 REGISTRY；Olist 按 CC BY-NC-SA 4.0 非商业/署名/相同方式共享执行。`check.sh` 八道全绿（Ruff、mypy strict 27 文件、**454 测试**、Schema、演示/fixtures、**11 来源**结构/时间/质量）。两国数据均未接入德国证据 API，真实德国 L1 仍为零样本。本轮改动尚未提交或推送。
+**最新更新：2026-11-30（美国/巴西公开数据获取与入库）**：新增 `amazon_us_travel` 与 `olist_brazil` 两个 L1 数据源。美国从 Amazon Reviews 2023 的 Amazon_Fashion 完整 raw（约 2.5GB）中按商品元数据关键词与排除词筛出 **2,550 条评论 / 774 商品**，覆盖 2021-01 至 2023-08，时间密度 81.8%；巴西 Olist Version 2 全量 9 个 CSV 落盘，评论主表 **98,410 行**、评论—商品映射 **101,388 行**，实际评论日期 2016-10 至 2018-08。两国均已完成 provenance、manifest、README、PII 清洗与 raw 哈希校验，并登记 REGISTRY；Olist 按 CC BY-NC-SA 4.0 非商业/署名/相同方式共享执行。`check.sh` 八道全绿（Ruff、mypy strict 27 文件、**454 测试**、Schema、演示/fixtures、**11 来源**结构/时间/质量）。两国数据均未接入德国证据 API，真实德国 L1 仍为零样本。数据/代码提交 `57c8b0c` 已推送；首次 CI 的 `api` job 因新增脚本缺少可执行位触发 `EXE001`，已在本提交修正，最终 CI 以 GitHub Actions 为准。L3 深度安全审查 0 findings。
 
 ---
 
@@ -44,7 +44,7 @@
 | 数据区 | `data/sources/` **11 来源**：记录/评论级 **143,233** 行（主表口径 167,292；全部 CSV 行 269,913）；`data/snapshots/zhihu/` 含真实知乎快照；`data/snapshots/l1/` 当前不存在 |
 | 注册表 | **20 项**（2026-11-30 新增 amazon_us_travel / olist_brazil），marc / usage_bielefeld / eu_comext note 已回填实测结论 |
 | 开发环境 | 后端 8000 + 前端 3000 联调环境可用；知乎 capture 脚本哈希缺陷已修复并补生成→加载回归，live 首跑仍待 Access Secret 与端点核验 |
-| 版本控制 | **GitHub public 仓库已就绪**：<https://github.com/SilverBullet-Yu/crosspilot>；本地 HEAD 与 `origin/main` 均为 `0120372`，本轮代码与文档改动**尚未提交或推送**。MARC 零跟踪且历史无残留；本仓库配置 `http.version=HTTP/1.1` |
+| 版本控制 | **GitHub public 仓库已就绪**：<https://github.com/SilverBullet-Yu/crosspilot>；数据/代码提交 `57c8b0c` 已推送，新增脚本 `EXE001` 已在本提交修复，最终 CI 以 GitHub Actions 为准。MARC 零跟踪且历史无残留；本仓库配置 `http.version=HTTP/1.1` |
 | 提交窗口 | 12-05 10:00 开放，12-07 10:00 截止，逾期不可修改 |
 
 ## 二·补、原始 idea 对齐评估（2026-11-28）
@@ -250,7 +250,7 @@ hf-mirror.com → 官方 CDN 分片直下路径已打通（SHA-256 逐字节一�
 | ✅ P2-2 | 去重 1000 卡、归档 5 MiB、SSR 300 卡上限已实现 | 开发/文档 | 超限显式拒绝，不静默截断；全量测试通过 |
 | P2-3 | 注册 Destatis / Comtrade / OpenAlex / eBay / DeepL key，并向知乎确认参赛配额与 Token 补贴 | 待指派（需账号） | 均属外部凭据；eBay 只进企业假设栏，不进入消费者证据 |
 | 暂缓 | 录制演示视频 | 暂缓 | 按 2026-11-21 指示不录屏；提交窗口前再决定恢复，恢复时重跑双自检 |
-| 已完成 | GitHub public 仓库与 main 推送 | — | 关闭；`origin/main=0120372` 的 CI `api` / `web` 均 success，本地 HEAD 与远端同步，工作区含本轮未提交改动 |
+| 已完成 | GitHub public 仓库与 main 推送 | — | 数据/代码提交 `57c8b0c` 已推送；首次 CI 的新增脚本 `EXE001` 已修复，最终 CI 以 GitHub Actions 为准 |
 
 **外部待办处置审计（2026-11-29，历史记录；当前优先级见上表）**：
 

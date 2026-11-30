@@ -2,7 +2,7 @@
 
 适用场景：① 接入一批新爬取/新获取的外部数据；② 从演示态切换到投入使用（live / 提交评审）前做最终核对。
 
-> 最后核对：2026-11-30（GitHub public 仓库 `SilverBullet-Yu/crosspilot` 的 `origin/main=0120372`，该提交 CI `api` / `web` 均 success；本地 HEAD 与远端同步，工作区含本轮待提交的代码与文档改动）
+> 最后核对：2026-12-01（GitHub public 仓库 `SilverBullet-Yu/crosspilot`；数据/代码提交 `57c8b0c` 已推送，新增脚本 `EXE001` 已修复，最终 CI 以 GitHub Actions 为准）
 
 > 本清单位于仓库内 `docs/checklists/`；文中 `apps/`、`docs/`、`data/`、`scripts/` 等路径均相对仓库根目录。
 
