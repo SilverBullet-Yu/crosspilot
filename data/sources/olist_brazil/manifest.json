@@ -1,0 +1,106 @@
+{
+  "window_start": "2021-01-01",
+  "window_end": "2026-12-31",
+  "source": "olist_brazil",
+  "tier": "L1",
+  "license": "CC-BY-NC-SA-4.0",
+  "license_url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "requires_credential": false,
+  "commercial_ok": false,
+  "sharealike_required": true,
+  "source_url": "https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce",
+  "dataset_handle": "olistbr/brazilian-ecommerce",
+  "dataset_version": 2,
+  "cache_path": "kagglehub:olistbr/brazilian-ecommerce@2",
+  "generated_at_utc": "2026-11-30T15:04:56Z",
+  "market": "BR",
+  "language": "pt",
+  "historical_snapshot": true,
+  "actual_data_years": [
+    2016,
+    2017,
+    2018
+  ],
+  "window_note": "window_start/window_end 仅保留项目全局 2021-01-01/2026-12-31 元数据；本源是 2016–2018 历史快照，不按该窗口过滤，也不声称覆盖 2021–2026。",
+  "main_table": "olist_reviews.csv",
+  "mapping_table": "olist_review_products.csv",
+  "rows": 98410,
+  "review_products_rows": 101388,
+  "raw_review_rows": 99224,
+  "raw_file_count": 9,
+  "raw_total_bytes": 126186995,
+  "raw_row_counts": {
+    "olist_customers_dataset.csv": 99441,
+    "olist_geolocation_dataset.csv": 1000163,
+    "olist_order_items_dataset.csv": 112650,
+    "olist_order_payments_dataset.csv": 103886,
+    "olist_order_reviews_dataset.csv": 99224,
+    "olist_orders_dataset.csv": 99441,
+    "olist_products_dataset.csv": 32951,
+    "olist_sellers_dataset.csv": 3095,
+    "product_category_name_translation.csv": 71
+  },
+  "actual_date_range": {
+    "start": "2016-10-02",
+    "end": "2018-08-31",
+    "field": "review_creation_date"
+  },
+  "actual_answer_timestamp_range": {
+    "start": "2016-10-07 18:32:28",
+    "end": "2018-10-29 12:27:35",
+    "field": "review_answer_timestamp"
+  },
+  "time_coverage_applicable": false,
+  "time_coverage_note": "历史静态快照，不是当前时间窗内的连续发布源，密度校验不适用。",
+  "coverage_complete": true,
+  "coverage_note": "9/9 个原始 CSV 已完整复制并处理；coverage_complete 表示文件完整性，不表示覆盖 2021–2026。主表按 review_id 显式去重，重复行计数见 dedup。",
+  "dedup": {
+    "key": "review_id",
+    "policy": "保留 raw 中首次出现的记录；重复行不进入主表，raw 原样保留",
+    "duplicate_review_ids": 789,
+    "duplicate_rows_dropped": 814,
+    "duplicate_review_id_conflicts": 789,
+    "conflict_note": "冲突指同一 review_id 在 raw 中关联不同 order_id；首次记录为规范记录"
+  },
+  "empty_comment_rows": 56040,
+  "multi_product_reviews": 3185,
+  "reviews_without_items": 725,
+  "orders_with_multiple_reviews": 243,
+  "order_level_reviews": true,
+  "multi_product_order_reviews": true,
+  "public_review_permalink": false,
+  "pii_scrubbed": [
+    "email",
+    "phone",
+    "cpf",
+    "cnpj"
+  ],
+  "pii_counts": {
+    "email": 0,
+    "phone": 4,
+    "cpf": 0,
+    "cnpj": 0,
+    "total": 4,
+    "rows_affected": 3
+  },
+  "pii_policy": "仅清洗主表 review_comment_title/review_comment_message；邮箱、巴西电话、格式化 CPF/CNPJ 直接替换，裸 11/14 位 CPF/CNPJ 仅在校验位有效时替换，避免误清洗正常商品型号；raw 保留原文。",
+  "truncated_count": 0,
+  "truncation": {
+    "max_chars_per_field": 1000,
+    "rows": 0,
+    "title_rows": 0,
+    "message_rows": 0
+  },
+  "attribution": "Source: Olist Brazilian E-Commerce Dataset, olistbr/brazilian-ecommerce on Kaggle, Version 2, CC BY-NC-SA 4.0.",
+  "raw_default_public": false,
+  "raw_gitignore_pattern": "data/sources/*/raw/",
+  "caveats": [
+    "评论粒度是订单级，不是单商品级；同一评论可关联订单中的多个商品。",
+    "olist_review_products.csv 表示订单商品共现，不表示评论明确评价了每个商品。",
+    "源数据没有公开的单条评论永久链接，不能把数据集页面冒充评论 permalink。",
+    "同一 review_id 在 raw 中存在关联不同 order_id 的重复记录；主表保留首次记录并计数。",
+    "部分评论没有 order_items，product_count=0 且不出现在映射表。",
+    "数据为巴西市场历史快照，不得冒充德国/欧洲市场证据。",
+    "CC BY-NC-SA 4.0 仅限非商业使用，须署名并采用相同方式共享衍生数据。"
+  ]
+}

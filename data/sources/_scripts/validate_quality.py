@@ -35,6 +35,8 @@ SNAPSHOTS = DATA / "snapshots"
 #: 主表主键唯一性约束：目录 -> (主表文件, 主键列)
 PRIMARY_KEYS: tuple[tuple[str, str, str], ...] = (
     ("amazon_reviews_2023", "amazon_reviews_2023_pilot_2021_2026.csv", "review_id"),
+    ("amazon_us_travel", "amazon_us_travel_reviews_2021_2026.csv", "review_id"),
+    ("olist_brazil", "olist_reviews.csv", "review_id"),
     ("eu_safety_gate", "safety_gate_de_alerts_2021_2026.csv", "case_number"),
     ("openalex", "openalex_works_2021_2026.csv", "openalex_id"),
     ("gerestaurant", "gerestaurant_reviews_3078.csv", "review_id"),
@@ -46,6 +48,8 @@ PRIMARY_KEYS: tuple[tuple[str, str, str], ...] = (
 #: manifest 声明行数与主表实际行数必须一致：目录 -> (主表, manifest 键)
 ROW_COUNT_CLAIMS: tuple[tuple[str, str, str], ...] = (
     ("amazon_reviews_2023", "amazon_reviews_2023_pilot_2021_2026.csv", "rows_in_window"),
+    ("amazon_us_travel", "amazon_us_travel_reviews_2021_2026.csv", "rows"),
+    ("olist_brazil", "olist_reviews.csv", "rows"),
     ("eurostat_isoc", "eurostat_isoc_de_2021_2026.csv", "rows_in_window"),
     ("eu_safety_gate", "safety_gate_de_alerts_2021_2026.csv", "de_rows"),
     ("gerestaurant", "gerestaurant_reviews_3078.csv", "rows"),
@@ -63,6 +67,10 @@ PII_TABLES: tuple[tuple[str, str, tuple[str, ...]], ...] = (
      ("danger", "measures")),
     ("amazon_reviews_2023", "amazon_reviews_2023_pilot_2021_2026.csv",
      ("title", "text")),
+    ("amazon_us_travel", "amazon_us_travel_reviews_2021_2026.csv",
+     ("title", "text")),
+    ("olist_brazil", "olist_reviews.csv",
+     ("review_comment_title", "review_comment_message")),
 )
 
 PII_MARKS = ("[phone-removed]", "[email-removed]")

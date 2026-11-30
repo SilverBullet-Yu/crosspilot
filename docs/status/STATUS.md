@@ -14,13 +14,25 @@
 
 **功能验收更新：2026-11-30（功能验收、可访问性与 CI 收口）**：新增 Vitest 纯函数测试与 Playwright Chromium E2E，并纳入 CI；修复夜间模式辅助文字对比度、`html lang`、meta description、Logo/主题按钮可访问名称、证据区域与引导弹窗语义，新增 `robots.txt` / `llms.txt`。浏览器实测工作台假设编辑/自定义创建/行动勾选/轮次草稿/运营记录持久化与隐私拦截，390px 下五个页面无横向溢出；Lighthouse 桌面快照的可访问性、最佳实践、SEO、代理可访问性树均为 100。CI 的 Ruff 调用改为 Python 模块入口并输出 GitHub 注解，5 个带 shebang 的 Python CLI 脚本补齐可执行模式，解决 Linux `EXE001`。当前 `check.sh` 八道全绿（Ruff、mypy strict 27 文件、**451 测试**、Schema、演示/fixtures、9 来源结构/时间/质量）；`check_web.sh` 通过 vue-tsc、生产构建与 **118/118 SSR**；前端单元 **48/48**、Chromium E2E **10/10**。`main` 已推送并与 `origin/main` 同步，最新 CI `api` / `web` 均 success。真实德国 L1、人工复核/样本门禁、真人运营试用与 LLM 真实评测仍未完成，readiness 保持 `blocked`。
 
-**最新更新：2026-11-30（开发文档全量复核与 Git 整理）**：完成根 README、`docs/`、数据源说明、ADR、需求、演示、研究、设计规范与环境模板的全量复核，修正授权证据复核门禁、API 包络字段、conflict 34 张卡、Comtrade/DeepL/eBay 的实现边界、GERestaurant/USAGE 保守许可、GDELT `34/730=4.7%` 覆盖、Amazon 整片重下、失效路径与来源时效口径；`.gitignore` 补齐运营/轮次 pending 草稿。临时复现确认 `capture_zhihu_snapshot.py` 在治理字段写入后未重算 `content_sha256`，生成快照无法加载，已列为 P1 阻塞，修复前禁止 `--overwrite`。本轮 `check.sh` 八道全绿（Ruff、mypy strict 27 文件、**451 测试**、Schema、演示/fixtures、9 来源结构/时间/质量）；`check_web.sh` **118/118 SSR**；Vitest **48/48**；E2E 首次默认 8 worker 有 1 项超时，单项与完整串行复跑均 **10/10**。GitHub API 确认上一已推送提交 `9b513a7` 的 `api` / `web` CI 均 success；当前文档 HEAD 尚未推送。42 个 Markdown 文件相对链接与标题锚点零断链；真实案例 readiness 仍 `blocked`，`--require-ready` 返回 1。
+**开发文档全量复核与 Git 整理（2026-11-30）**：完成根 README、`docs/`、数据源说明、ADR、需求、演示、研究、设计规范与环境模板的全量复核，修正授权证据复核门禁、API 包络字段、conflict 34 张卡、Comtrade/DeepL/eBay 的实现边界、GERestaurant/USAGE 保守许可、GDELT `34/730=4.7%` 覆盖、Amazon 整片重下、失效路径与来源时效口径；`.gitignore` 补齐运营/轮次 pending 草稿。临时复现确认 `capture_zhihu_snapshot.py` 在治理字段写入后未重算 `content_sha256`，生成快照无法加载，当时已列为 P1 阻塞并禁止 `--overwrite`；该缺陷已在下一轮修复。本轮 `check.sh` 八道全绿（Ruff、mypy strict 27 文件、**451 测试**、Schema、演示/fixtures、9 来源结构/时间/质量）；`check_web.sh` **118/118 SSR**；Vitest **48/48**；E2E 首次默认 8 worker 有 1 项超时，单项与完整串行复跑均 **10/10**。GitHub API 确认当前已推送提交 `0120372` 的 `api` / `web` CI 均 success；本地与 `origin/main` 同步，工作区干净。42 个 Markdown 文件相对链接与标题锚点零断链；真实案例 readiness 仍 `blocked`，`--require-ready` 返回 1。
+
+**最新更新：2026-11-30（两路执行：工程收口 + 真实案例材料）**：A 路修复知乎捕获脚本在治理字段写入后未重算 `content_sha256` 的缺陷，复用加载器算法并补“生成→加载”回归；`check.sh` 八道全绿（Ruff、mypy strict 27 文件、**452 测试**、Schema、演示/fixtures、9 来源结构/时间/质量），`check_web.sh` 通过 vue-tsc、生产构建与 **118/118 SSR**，Vitest **48/48**，Chromium E2E 串行 **10/10**。B 路在 `docs/research/CrossPilot_证据_dim03_德国反馈获取路径.md` 补齐离线 JSON/CSV 模板、采样旁表、授权与数据处理确认单、运营现场分工和同组原型观察表；未生成或伪造真实 L1、运营轮次和评测报告。GitHub API 确认当前已推送提交 `0120372` 的 `api` / `web` CI 均 success；本轮代码与文档改动尚未提交或推送。真实案例 readiness 仍 `blocked`；赛事规则要求网页类提供公网可访问 Demo，托管按 2026-11-30 负责人指示视为已处理，不再列为项目阻塞，实际提交链接由负责人维护。
+
+**阻塞复检（2026-11-30）**：知乎 capture `--dry-run` 成功且零写入；`plan_l1_sample.py`、`eval_stance_baseline.py --dataset l1 --query`、`audit_case.py --require-ready` 均按预期返回 1，失败原因均为缺少授权德国 L1。`data/snapshots/l1/`、`data/validation_rounds/`、`data/reports/l1/` 仍不存在，`_eval_cache` 为空；知乎与 LLM 等凭据均未配置，`.env` 不存在。Qoder Sites 当前账号没有 CrossPilot 站点，本地也无 `.qoder.site` 描述符；公网 Demo 托管按负责人指示视为已处理，不再列为阻塞，实际提交链接由负责人维护。`main` 与 `origin/main` 均为 `0120372`，工作区含 30 个待提交文件；真实 L1、运营试用、模型实测与外部凭据仍是剩余阻塞。
+
+**公开德国 L1 数据复检（2026-11-30）**：未找到同时满足“德国市场 + 旅行收纳包 + 逐条日期 + 原始评论 ID/出处 + 允许公开展示”的开放许可数据集。Amazon Reviews 2023 为 Apache-2.0，但官方字段无 marketplace/language，数据为 Amazon.com 美国站；MARC 含德语商品评论，但研究许可禁止重发布且无逐条日期；Amazon Customer Reviews PDS 虽含 marketplace/review_date，但公开卡片仍为学术研究用途并限制重发布。非商业不自动豁免平台条款、著作权或 GDPR。坚持不取得品牌授权时，可行替代是自行招募德国用户并取得明确同意后收集一手反馈，或把案例切换到已有开放许可覆盖的市场/品类；否则保持真实 L1 blocked。
+
+**无授权自动化路线复检（2026-11-30）**：① **美国 Amazon Reviews 2023**：Apache-2.0、可自动下载、含商品 ID/时间戳/评论文本，已接入试点；但官方无 marketplace/language，只能作为美国案例，不能冒充德国。② **中国京东评论数据集**：ModelScope `DAMO_NLP/jd` 标 Apache-2.0，含商品 ID、评论时间戳、标题、正文与评分，可自动获取；但数据为 2011–2014 中国电商，需整体切换目标市场与品类。③ **Steam 官方评测 API**：可自动分页获取评测、语言、时间与推荐 ID，但仅适合游戏/软件数字产品，且 API 条款与订户协议仍限制内容使用和公开展示，不能直接当作自由许可数据。④ **德国/欧盟开放 L2/L3**：Safety Gate、Comext、Eurostat、OpenAlex、GDELT 等可自动采集，但只能提供语境与待验证问题，不能替代 L1 偏好证据。结论：不改案例就没有满足条件的自动化 L1 路线；改市场/品类则可走美国或中国开放数据集。
+
+**美洲/东南亚路线复检（2026-11-30）**：美洲方面，美国 Amazon Reviews 2023（Apache-2.0）仍是首选；巴西 Olist 数据集为 CC BY-NC-SA 4.0，含 2016–2018 真实匿名订单、`review_id`、评论时间与商品表，可自动下载用于非商业案例，但评论是订单级、一个订单可能多商品，且无公开评论永久链接，需按数据集引用并履行署名/相同方式共享。墨西哥、阿根廷、智利未核到同时满足开放许可、商品归属、日期和原始出处的公开评论集；Mercado Libre 官方 API 需开发者/OAuth 授权，第三方抓取件不算开放数据。东南亚方面，Lazada/Shopee 官方开放平台需开发者账号、应用审核和 API 凭据，不等同于无需授权；公开 GitHub/Kaggle 评论集多存在许可不明、缺原始链接或仅情感标签的问题。已核到的印尼时尚评论集仅 2,000 条，含 `review_id`/日期/商品名，但许可与来源未确认，不作为正式 L1。结论：绝对无需账号/授权时，优先美国 Amazon Reviews 2023；能接受非商业 ShareAlike 时，可增加巴西 Olist；东南亚暂无可直接复用路线。
+
+**最新更新：2026-11-30（美国/巴西公开数据获取与入库）**：新增 `amazon_us_travel` 与 `olist_brazil` 两个 L1 数据源。美国从 Amazon Reviews 2023 的 Amazon_Fashion 完整 raw（约 2.5GB）中按商品元数据关键词与排除词筛出 **2,550 条评论 / 774 商品**，覆盖 2021-01 至 2023-08，时间密度 81.8%；巴西 Olist Version 2 全量 9 个 CSV 落盘，评论主表 **98,410 行**、评论—商品映射 **101,388 行**，实际评论日期 2016-10 至 2018-08。两国均已完成 provenance、manifest、README、PII 清洗与 raw 哈希校验，并登记 REGISTRY；Olist 按 CC BY-NC-SA 4.0 非商业/署名/相同方式共享执行。`check.sh` 八道全绿（Ruff、mypy strict 27 文件、**454 测试**、Schema、演示/fixtures、**11 来源**结构/时间/质量）。两国数据均未接入德国证据 API，真实德国 L1 仍为零样本。本轮改动尚未提交或推送。
 
 ---
 
 ## 一、一句话现状
 
-**证据方法链已贯通，真实德国消费者闭环仍未完成**：L3 监管语境（Safety Gate 519 条）+ L3 贸易语境（Comext HS4202 中国→德国，2025 年 9.50 亿欧元）+ L2 中文侧（真实采集片段快照 + 双语检索式）+ 按卖点假设独立判定 + 跨来源待验证问题 + 立场基线**双域评测**（餐厅 0.610 / 商品域 MARC 0.580）。授权 L1 的规则票已按卖点术语选择相关从句，未命中时回退整条并强制复核；该卖点级规则尚未独立评测。德国 L1 仍为零样本；Amazon.de 公开评论候选因使用条件禁止未经书面许可的系统性提取、数据挖掘与商业再利用而否决，自动提取数据已删除。真实案例 readiness CLI/API 已上线并返回 `snapshot_sha256` 与 `rounds_archive_sha256`，支持用活跃 `claim_id` 集合审计自定义-only 案例；授权证据 SHA-256、复核人与有效复核日期必须齐全，且只证明本地声明已复核，不独立验证授权真实性；人工复核仅认可 `manual + review_required=false + 非空说明`，规则低优先级与 LLM 不得绕过；当前实测 `blocked`。自检 **451 项后端测试、48 项前端单元测试、118/118 SSR 断言、10/10 Chromium E2E、9 来源合规全绿**。**剩余阻塞：取得品牌授权评论或 Amazon 书面许可、完成复核与样本门禁、执行运营试用**。
+**证据方法链已贯通，真实德国消费者闭环仍未完成**：L3 监管语境（Safety Gate 519 条）+ L3 贸易语境（Comext HS4202 中国→德国，2025 年 9.50 亿欧元）+ L2 中文侧（真实采集片段快照 + 双语检索式）+ 按卖点假设独立判定 + 跨来源待验证问题 + 立场基线**双域评测**（餐厅 0.610 / 商品域 MARC 0.580）。授权 L1 的规则票已按卖点术语选择相关从句，未命中时回退整条并强制复核；该卖点级规则尚未独立评测。德国 L1 仍为零样本；Amazon.de 公开评论候选因使用条件禁止未经书面许可的系统性提取、数据挖掘与商业再利用而否决，自动提取数据已删除。真实案例 readiness CLI/API 已上线并返回 `snapshot_sha256` 与 `rounds_archive_sha256`，支持用活跃 `claim_id` 集合审计自定义-only 案例；授权证据 SHA-256、复核人与有效复核日期必须齐全，且只证明本地声明已复核，不独立验证授权真实性；人工复核仅认可 `manual + review_required=false + 非空说明`，规则低优先级与 LLM 不得绕过；当前实测 `blocked`。自检 **454 项后端测试、48 项前端单元测试、118/118 SSR 断言、10/10 Chromium E2E、11 来源合规全绿**。**剩余阻塞：取得品牌授权评论或 Amazon 书面许可、完成复核与样本门禁、执行运营试用**。
 
 ## 二、当前阶段
 
@@ -28,11 +40,11 @@
 |---|---|
 | 阶段 | 证据方法链与演示场景就绪；真实德国 L1 待授权，运营试用待执行 |
 | 代码状态 | ✅ 检索、证据 API、演示状态、知乎适配器、立场基线、**前端多页工作台**、判定链（Wilson/去重/四态/卖点级 claim_decisions）、**德国 L1 本地导入（强制授权依据、结构化用途范围、SHA-256 防覆盖）**、**人工立场覆盖（复核说明必填）与规则票保留**、**卖点级规则票与回退复核**、**保守规则复核分流**、**结构化 L1/L2 跨来源对照**、**不相关评论与相关但未归属评论独立保留**、**当前假设动态验证计划**、**本地自定义假设与 claim_id 归属**、**假设编辑与行动勾选本地持久化**、**假设级验证轮次与历史回看**、**version 2 同组双条件原型观察**、**轮次 CLI 校验与不可变归档（跨文件 ID 唯一）**、**真实案例 readiness CLI/API（活跃卖点范围）**、**本机 L1 人工复核队列**、**案例证据包导出**、**本地运营试用表单（含完整性校验）**、**项目级设计规范与 Cp* UI 组件库**均已实现并联调；❌ 授权德国评论入库、服务端项目/权限持久化、服务端实验结果回填（P1）、真人运营试用未完成 |
-| 自检 | `bash scripts/check.sh` 八道全绿：ruff + mypy strict（27 文件）+ **451 测试** + Schema 契约指纹 + 演示/fixtures 复现 + 结构校验（**9 来源**）+ 时间覆盖 + 质量；前端 `check_web.sh` 通过 vue-tsc、生产构建与 **118 断言**；Vitest **48 项**、Playwright Chromium E2E **10 项** |
-| 数据区 | `data/sources/` **9 来源**：记录/评论级 **42,273** 行（主表口径 66,332；全部 CSV 行 67,565）；`data/snapshots/zhihu/` 含真实知乎快照；`data/snapshots/l1/` 当前不存在 |
-| 注册表 | **18 项**（第五轮新增 eu_comext），marc / usage_bielefeld / eu_comext note 已回填实测结论 |
-| 开发环境 | 后端 8000 + 前端 3000 联调环境可用；知乎 capture 脚本 `--dry-run` 可用，正式捕获阻塞于 `content_sha256` 重算缺陷 |
-| 版本控制 | **GitHub public 仓库已就绪**：<https://github.com/SilverBullet-Yu/crosspilot>；本轮开发文档整理创建本地提交，**未执行远端推送**。MARC 零跟踪且历史无残留；本仓库配置 `http.version=HTTP/1.1` |
+| 自检 | `bash scripts/check.sh` 八道全绿：ruff + mypy strict（27 文件）+ **454 测试** + Schema 契约指纹 + 演示/fixtures 复现 + 结构校验（**11 来源**）+ 时间覆盖 + 质量；前端 `check_web.sh` 通过 vue-tsc、生产构建与 **118 断言**；Vitest **48 项**、Playwright Chromium E2E **10 项** |
+| 数据区 | `data/sources/` **11 来源**：记录/评论级 **143,233** 行（主表口径 167,292；全部 CSV 行 269,913）；`data/snapshots/zhihu/` 含真实知乎快照；`data/snapshots/l1/` 当前不存在 |
+| 注册表 | **20 项**（2026-11-30 新增 amazon_us_travel / olist_brazil），marc / usage_bielefeld / eu_comext note 已回填实测结论 |
+| 开发环境 | 后端 8000 + 前端 3000 联调环境可用；知乎 capture 脚本哈希缺陷已修复并补生成→加载回归，live 首跑仍待 Access Secret 与端点核验 |
+| 版本控制 | **GitHub public 仓库已就绪**：<https://github.com/SilverBullet-Yu/crosspilot>；本地 HEAD 与 `origin/main` 均为 `0120372`，本轮代码与文档改动**尚未提交或推送**。MARC 零跟踪且历史无残留；本仓库配置 `http.version=HTTP/1.1` |
 | 提交窗口 | 12-05 10:00 开放，12-07 10:00 截止，逾期不可修改 |
 
 ## 二·补、原始 idea 对齐评估（2026-11-28）
@@ -198,6 +210,8 @@
 | `eurostat_isoc/` | L3 | 13,093 | 2021–2025 | 83.3% | ✅ 2026 源端未发布 |
 | `openalex/` | L3 | 2,454 | 2021–2026 六年 | 56.2% | ✅ 每主题前 500 条；raw 25/25 页完整，可离线重建 |
 | `amazon_reviews_2023/` | L1（美国市场） | 6,146 | 2021–2023-08 | 91.5% | ⚠️ 对德国不构成 L1（见 3.3）；已按稳定 `review_id` 去重 |
+| `amazon_us_travel/` | L1（美国市场） | **2,550** | 2021–2023-08 | 81.8% | ⚠️ Amazon_Fashion 内旅行收纳关键词子集；774 商品；无原生评论 permalink |
+| `olist_brazil/` | L1（巴西市场） | **98,410**（+101,388 映射） | 2016–2018 | 不适用（历史快照） | ⚠️ CC BY-NC-SA 4.0；订单级评论、多商品共现、无公开评论永久链接 |
 | `gerestaurant/` | BENCHMARK | 3,078 | —（语料无日期） | 不适用 | ✅ 已入库；**注意：数据原件取自同期 fork**（上游仓库不含标注数据），证据链见其 README |
 | `eu_comext/` | L3 | 1,924 | 2021–2026 | 100%（6/6 年） | ✅ HS4202 中国→德国贸易；CN8 细目 API 不可得（bulk 未取） |
 | `marc/` | BENCHMARK | 10,000 | —（语料无日期） | 不适用 | ✅ 德语商品评论金标；**研究许可（硬约束 2）**，不进证据卡 |
@@ -214,7 +228,7 @@ Motor vehicles 占 1,504 / 3,255（46%），品类分析前必须先过滤。旅
 
 ### 3.3 Amazon Reviews 2023：美国市场 L1 试点
 
-hf-mirror.com → 官方 CDN 分片直下路径已打通（SHA-256 逐字节一致），但数据集为 Amazon.com 全站、无 language/marketplace 列，**无法筛德国子集**（manifest `tier_caveat`）。德国 L1 当前仍为零样本，只接受品牌授权导出或 Amazon 书面许可。
+hf-mirror.com → 官方 CDN 分片直下路径已打通（SHA-256 逐字节一致），但数据集为 Amazon.com 全站、无 language/marketplace 列，**无法筛德国子集**（manifest `tier_caveat`）。德国 L1 当前仍为零样本，只接受品牌授权导出或 Amazon 书面许可。2026-11-30 新增的 `amazon_us_travel` 是从 Amazon_Fashion 完整 raw 筛选的美国旅行收纳子集（2,550 条），仍不是德国证据；`olist_brazil` 是巴西历史快照（98,410 条订单级评论），同样不进入德国证据 API。
 
 ### 3.4 知乎快照区（`data/snapshots/`）
 
@@ -230,13 +244,13 @@ hf-mirror.com → 官方 CDN 分片直下路径已打通（SHA-256 逐字节一�
 | ✅ P1-1 | 授权证据哈希＋复核元数据、旧状态轮次排除策略已实现 | 产品/后端/合规 | readiness 只确认本地声明已复核；旧轮次保留但不计入完成 |
 | ✅ P1-2 | LLM PII、知乎完整性/复洗、GERestaurant 保守许可已对齐 | 后端/数据/合规 | 71 项定向测试通过 |
 | P1-3 | 取得品牌授权评论导出或 Amazon 书面许可，再邀请 1 位德国站品牌运营完成试用 | 待指派（需数据提供方与运营） | 真实 L1 仍是外部阻塞；没有授权 L1 时不得声称真实案例完成 |
-| P1-4 | 修复知乎捕获脚本治理字段后的 `content_sha256` 重算并补回归测试；再申请 Access Secret → live 首跑核验端点 → 重采 C/E 片段 | 开发 + 待指派（需账号） | 已临时复现生成快照无法加载；修复前只允许 `--dry-run`，禁止覆盖真实快照 |
+| ✅ P1-4 | 知乎捕获脚本哈希重算与生成→加载回归已修复；申请 Access Secret → live 首跑核验端点 → 重采 C/E 片段 | 开发 + 待指派（需账号） | 本地缺陷已关闭；live 仍须凭据，正式覆盖真实快照须显式 `--overwrite` |
 | P1-5 | LLM 立场抽取真实双域/卖点实测 | 待指派（需 LLM key） | 先完成 PII 边界，再导出 `LLM_API_BASE` / `LLM_API_KEY` / `LLM_MODEL`；对照 GERestaurant 0.610 / MARC 0.580 |
-| ✅ P2-1 | Python 哈希锁、Schema 门禁与 CI 公开数据校验已完成；Nuxt 4.7 评估后保持 4.6 | 工程负责人 | 451 项后端、118 项 SSR、48 项单元、10 项 E2E、fresh clone 数据门禁通过 |
+| ✅ P2-1 | Python 哈希锁、Schema 门禁与 CI 公开数据校验已完成；Nuxt 4.7 评估后保持 4.6 | 工程负责人 | 454 项后端、118 项 SSR、48 项单元、10 项 E2E、11 来源数据门禁通过 |
 | ✅ P2-2 | 去重 1000 卡、归档 5 MiB、SSR 300 卡上限已实现 | 开发/文档 | 超限显式拒绝，不静默截断；全量测试通过 |
 | P2-3 | 注册 Destatis / Comtrade / OpenAlex / eBay / DeepL key，并向知乎确认参赛配额与 Token 补贴 | 待指派（需账号） | 均属外部凭据；eBay 只进企业假设栏，不进入消费者证据 |
 | 暂缓 | 录制演示视频 | 暂缓 | 按 2026-11-21 指示不录屏；提交窗口前再决定恢复，恢复时重跑双自检 |
-| 已完成 | GitHub public 仓库与 main 推送 | — | 关闭；`origin/main=9b513a7` 的 CI `api` / `web` 均 success，当前文档 HEAD 尚未推送 |
+| 已完成 | GitHub public 仓库与 main 推送 | — | 关闭；`origin/main=0120372` 的 CI `api` / `web` 均 success，本地 HEAD 与远端同步，工作区含本轮未提交改动 |
 
 **外部待办处置审计（2026-11-29，历史记录；当前优先级见上表）**：
 
@@ -248,7 +262,7 @@ hf-mirror.com → 官方 CDN 分片直下路径已打通（SHA-256 逐字节一�
 | 4 | 保留未完成 | 需 `LLM_API_BASE` / `LLM_API_KEY` / `LLM_MODEL` 凭据；适配器与评测入口已就绪 |
 | 5 | 保留未完成 | 需负责人或授权账号完成 Destatis / Comtrade / OpenAlex / eBay / DeepL 注册与 key 配置 |
 | 6 | 保留未完成 | 需向知乎官方确认参赛配额与 Token 补贴细则 |
-| 7 | 已完成 | public 仓库与 main 推送已完成；`origin/main=9b513a7` 的 CI `api` / `web` 均 success，当前文档 HEAD 尚未推送 |
+| 7 | 已完成 | public 仓库与 main 推送已完成；`origin/main=0120372` 的 CI `api` / `web` 均 success，本地与远端同步 |
 
 **公开 L1 证据核验（2026-11-27）**：`amazon_reviews_multi` 官方停托管、许可仅限非商业学术研究且缺日期/商品信息；`amazon-reviews-pds` 未核验到合法德国旅行收纳子集；`paulsamuel-we/E-commerce-Customer-Behaviour-Dataset` 为合成数据。Amazon.de 商品公开评论候选经官方使用条件复核后否决：§3 禁止未经书面许可的系统性提取、数据挖掘与自动化收集，§5 仅授予非商业使用并禁止商业再利用；自动提取原文与元数据已删除，未进入仓库。真实 L1 只接受品牌授权导出或 Amazon 书面许可。2026-11-27 二次核验：USAGE 不公开 Amazon 原文且无日期；Mendeley v2 虽为 CC BY 4.0，但德国市场、日期、逐条来源与 `review_id` 未证实，文件端点返回 HTML 而非 XLSX；Allegro Reviews 为波兰语，Ciao 许可与德国子集未核实；Apple 德国区 App Store RSS 虽含日期、评论 ID 与原文，但官方条款仅限个人非商业使用并禁止自动抓取、复制与分析，均未准入。Hugging Face 德语关键词索引候选经核验为 AI 合成、无许可/日期/市场、Amazon 派生或商品描述，同样未准入。原始 `review_id` 已贯通授权导入、快照、API 与卡面，禁止用数组下标重写。核验来源：[Amazon.de 使用条件](https://www.amazon.de/gp/help/customer/display.html?nodeId=201909000)、[AWS Registry](https://registry.opendata.aws/amazon-reviews-ml/)、[Hugging Face 数据集卡](https://huggingface.co/datasets/amazon_reviews_multi)、[合成数据仓库说明](https://github.com/paulsamuel-we/E-commerce-Customer-Behaviour-Dataset)。
 
@@ -289,7 +303,7 @@ hf-mirror.com → 官方 CDN 分片直下路径已打通（SHA-256 逐字节一�
 |---|---|---|
 | **德国消费者一手反馈零样本（L1）** | **最高** | 品牌方提供德国站反馈导出（含站点、时间、样本量字段） |
 | 知乎 live 端点响应结构未核验（无凭据） | 中 | 申请 Access Secret 后 export → capture 脚本首跑核验；不符则修订 zhihu_client.py。无凭据报错路径已实测（exit 2 显式指引，不触网不耗额度）；**演示已不依赖此项**（真实快照已就位） |
-| 知乎捕获脚本快照哈希顺序错误 | 中 | `write_snapshot` 在添加治理字段后重算 `content_sha256`，并补“生成→加载”回归测试；修复前禁止正式覆盖快照 |
+| ~~知乎捕获脚本快照哈希顺序错误~~ | 已解除 | 2026-11-30 已重算治理字段后的 `content_sha256` 并补生成→加载回归；live 仍待凭据与端点核验 |
 | LLM Token 补贴细则不明 | 中 | 向官方确认；**开发层已就绪**（ADR-0004：适配器 + 评测 `--classifier llm` + 缓存），凭据到位即可双域实测，期间立场抽取用规则基线（已建） |
 | 知乎 API 实测额度 10 次/日 | 中 | 官方确认参赛额度；Demo 默认 snapshot（ADR-0002） |
 | GERestaurant 许可书面确认（上游无 LICENSE 文件） | 低 | 正式商用前向作者确认；CC-BY-4.0 为推定依据，当前 `commercial_ok=false` |
@@ -321,6 +335,7 @@ hf-mirror.com → 官方 CDN 分片直下路径已打通（SHA-256 逐字节一�
 | **全应用统一设计规范 + 判定带仪表化（2026-11-23，第十三轮开发）** | 用户指令「整个应用的样式都要有统一的规范和风格」+ Awwwards SOTM 检索（31 站筛 8 候选，Terminal Industries/Anime.js/Oryzo/Kriss.ai 等模式提炼）后落地：①**统一规范入 tokens**：`main.css` 头注释扩为全应用规范（色彩：teal 只作品牌色、三态语义专用绿/红/黄、模拟示例语境一律橙；圆角两级 12/6；徽标三形态 status-pill/badge/tag 不混用；字阶 11/12/13/15/17/22/42；交互纪律 hover+全局 `:focus-visible`）；修正真实不一致：落地页 tag--ok 原 teal 底 → 统一三态绿（tag--conflict 删除，ACTIONS「证据冲突」改 tag--bad 红）；②**判定带仪表化**（Anime.js 刻度盘 + Oryzo 测量手柄语言）：新组件 `IntervalGauge.vue`（纯 SVG 零依赖，band/plain 两色板一份几何）——判定带 trace 文字行下新增 Wilson 区间标尺（支持绿/反对红 whisker 跨决定线 0.5，冲突=重叠、有限支持=下界刚过线、real=空轨道+门禁提示），trace 文字保留（断言依赖）；③**判定公式唯一出口**：`useEvidence.decideFromVotes` 导出（fallbackDecision 重构为调用它），工作台兜底与落地页演示器共用一份口径；④**落地页「样本量→判定」交互演示器**（Terminal ROI 计算器模式的诚实版）：滑块 n/k 实时跑产品真实公式，三个 `test_decision.py` 同款真实边界用例预设（15:15/21:9/9:21），带「模拟示例 · 公式为产品真实口径」标识、零编造数字；⑤**FAQ 手风琴**（`<details>`，4 条 = 演示说明 8.5 质疑预案）；⑥**四步方法升级编号大卡**；⑦ check_web **51→56 断言**全绿；四张演示截图重拍（landing 新增验收小节 2.0 + 三场景补标尺验收条目）；**合规不动**：三态色/斜纹角标/六必现字段/契约占位/深色判定带唯一锚点 |
 | **启用前清单逐项核对 + 许可原件补齐（2026-11-23，第十四轮）** | 按 `checklists/CrossPilot_接入数据与启用前操作清单.md` 逐项核对（详见 devlog 当日条）：①修复两缺口——`data/licenses/` 由空目录补为 7 份许可原件 + README 索引（CC0/Apache/CC-BY 官方文本直存，ODC-By/Eurostat/GDELT 官方页留痕，Amazon 学术许可从 marc raw `_LICENSE` AST 提取），第十二轮新增的 landing.png 补 git add；②核验通过：manifest↔REGISTRY 层级 9/9 一致、Safety Gate 519 品类过滤、GDELT/BENCHMARK/快照降级/混排/配额/前端强制项/署名/marc 出库全部有结构或断言守护；③阻塞如实标注：B1 四项凭据未配置（.env 不存在），路径 B live 重采、LLM live 首跑核验均待凭据；路径 A 无新源待接、路径 C 第十三轮已合规执行。代码与数据行为零变更，双自检复跑全绿 |
 
+| **美国/巴西公开评论数据（2026-11-30，第六十三轮）** | 新增 `amazon_us_travel`（2,550 条美国旅行收纳相关评论 / 774 商品）与 `olist_brazil`（98,410 条评论 + 101,388 条评论—商品映射）；两国 raw、provenance、manifest、README、PII 与许可边界齐全，11 来源结构/时间/质量校验通过。两国数据均不进入德国证据 API |
 | **GitHub 公开托管（2026-11-26）** | 创建 public 仓库 `SilverBullet-Yu/crosspilot` 并推送 main（4 提交 / 148 文件）；CI 首跑 success；移除 `provenance_resume.csv` 空壳并同步 manifest / README 的缺口申报（`a844366`）；本仓库配置 `http.version=HTTP/1.1` 以适配本机网络 |
 
 提交署名 Ziyi Shen + Boyu Chen；提交前 `bash scripts/check.sh` 与 `check_web.sh` 必须全绿。

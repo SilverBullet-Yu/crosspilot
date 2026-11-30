@@ -231,7 +231,7 @@
 | 6 | `opustools` 拉 zh-de / zh-en / de-en | OPUS ParaCrawl | 数据 | ☐ 端点已验证可达（206 ×3/3） |
 | 7 | 下载 USAGE + GERestaurant，建德语立场抽取双基准 | USAGE / GERestaurant | 数据 | ☑ **均已入库**（GERestaurant 3,078 / USAGE 1,233+25,292 span） |
 | 8 | 留存各源许可原件至 `data/licenses/` | 全部 | 合规 | ☑ **8 份许可原件 + README 索引已入库**（2026-11-23） |
-| 9 | 数据区结构校验接入 `scripts/check.sh` | — | 工程 | ☑ **9/9 来源合规**（含时间覆盖校验） |
+| 9 | 数据区结构校验接入 `scripts/check.sh` | — | 工程 | ☑ **11/11 来源合规**（含时间覆盖校验） |
 
 说明：OpenAlex 原列 P1（第 11 项），**实际用无 key 方式已完成入库 2,454 条**。
 
