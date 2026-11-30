@@ -26,7 +26,7 @@ npm run test:e2e
 - Vitest：48/48；Playwright Chromium E2E：10/10。2026-11-30 本机默认 8 worker 曾出现一次 15 秒检索超时，单项与完整 `--workers=1` 复跑均 10/10；远端 CI 默认并行 10/10。本地复跑可用 `npm run test:e2e -- --workers=1`，CI 仍按默认配置门禁。
 - Lighthouse 桌面快照：可访问性、最佳实践、SEO、代理可访问性树均为 100。
 - CI 使用 `python -m ruff` 并输出 GitHub 注解；带 shebang 的 Python CLI 脚本必须在 Git 中保留可执行模式，否则 Linux Ruff `EXE001` 会失败。
-- 2026-11-30 核对时 `main` 与 `origin/main` 同步，最新 CI `api` / `web` 均 success；真实案例 readiness 仍为 `blocked`。
+- 2026-11-30 文档审计基线为 `origin/main=9b513a7`，该已推送提交 CI `api` / `web` 均 success；后续文档 HEAD 尚未推送。真实案例 readiness 仍为 `blocked`。
 
 ## 依赖与契约
 

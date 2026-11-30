@@ -2,7 +2,7 @@
 
 适用场景：① 接入一批新爬取/新获取的外部数据；② 从演示态切换到投入使用（live / 提交评审）前做最终核对。
 
-> 最后核对：2026-11-30（GitHub public 仓库 `SilverBullet-Yu/crosspilot` 的 `main` 已推送并与 `origin/main` 同步，最新 CI `api` / `web` 均 success）
+> 最后核对：2026-11-30（GitHub public 仓库 `SilverBullet-Yu/crosspilot` 的 `origin/main=9b513a7`，该已推送提交 CI `api` / `web` 均 success；当前文档 HEAD 尚未推送）
 
 > 本清单位于仓库内 `docs/checklists/`；文中 `apps/`、`docs/`、`data/`、`scripts/` 等路径均相对仓库根目录。
 
@@ -34,7 +34,7 @@
 **A3. 适配器与契约**
 - [ ] 新增 `apps/api/src/crosspilot_api/services/` 适配器把主表转成 EvidenceCard，字段对齐 `packages/contracts/evidence-card.schema.json`（六个必现字段；schema `additionalProperties=false`）
 - [ ] 适配器显式调用 `assert_usable`；写入消费者证据侧前再调用 `assert_demand_side`。当前没有统一装载器，未接线不会自动拦截
-- [ ] 适配器内显式执行层级闸门：L2/L3 只产出待验证问题，不得单独支撑偏好结论（`domain/evidence.py`）
+- [ ] 适配器内显式执行层级闸门：L2/L3 只产出待验证问题，不得单独支撑偏好结论（`apps/api/src/crosspilot_api/domain/evidence.py`）
 - [ ] 文本进立场抽取前先过 `sanitize_excerpt`（≤300 字符，不含 PII）
 - [ ] 有已知缺口/禁令的，写进该源 `README.md` 并在 manifest 声明（参照 gdelt 的 SPARSE 写法）
 
