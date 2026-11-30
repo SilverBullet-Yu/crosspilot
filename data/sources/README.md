@@ -14,7 +14,7 @@
 | `<source>_<window>.csv` | 可追溯主表，UTF-8-BOM，长表格式 | 是 |
 | `provenance.csv` | **一行一次 HTTP 调用**：URL、状态码、字节数、耗时、SHA-256、UTC 时间 | 是 |
 | `manifest.json` | 机器可读元数据：时间窗、许可、层级、行数、截断记录 | 是 |
-| `raw/` | 原始响应，未经改动，供本地复核；公开仓库默认不分发 | 本地可选 |
+| `raw/` | 原始响应，未经改动；本地必须留存供复核/恢复，公开仓库默认不分发 | 本地必留 |
 
 `_scripts/` 存放抓取脚本，`common.py` 单点定义时间窗与留痕逻辑。
 
@@ -142,4 +142,4 @@
 - 时间窗只在 `_scripts/common.py` 改，不在各脚本内散落硬编码。
 - 分页上限类来源（GDELT 250、OpenAlex 100）触顶必须记入 `manifest.json` 的 `truncated_windows`；**截断与完整返回外观一致**，不记录等于埋坑（硬约束 4 的失败模式）。
 - 自由文本来源须清洗邮箱与电话（Safety Gate 已做）。
-- `raw/` 体积较大，默认受 `.gitignore` 的 `data/sources/*/raw/` 规则忽略；是否入库须显式确认。
+- `raw/` 体积较大，本地必须留存供复核与中断恢复；默认受 `.gitignore` 的 `data/sources/*/raw/` 规则忽略，公开仓库是否分发须显式确认。
