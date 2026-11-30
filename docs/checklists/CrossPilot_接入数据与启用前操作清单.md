@@ -2,7 +2,7 @@
 
 适用场景：① 接入一批新爬取/新获取的外部数据；② 从演示态切换到投入使用（live / 提交评审）前做最终核对。
 
-> 最后核对：2026-11-30（GitHub public 仓库 `SilverBullet-Yu/crosspilot` 的 `origin/main=9b513a7`，该已推送提交 CI `api` / `web` 均 success；当前文档 HEAD 尚未推送）
+> 最后核对：2026-11-30（GitHub public 仓库 `SilverBullet-Yu/crosspilot` 的 `origin/main=0120372`，该提交 CI `api` / `web` 均 success；本地 HEAD 与远端同步，工作区含本轮待提交的代码与文档改动）
 
 > 本清单位于仓库内 `docs/checklists/`；文中 `apps/`、`docs/`、`data/`、`scripts/` 等路径均相对仓库根目录。
 
@@ -47,7 +47,7 @@
 - [ ] 凭据就绪（shell 导出 `ZHIHU_ACCESS_SECRET`——`.env` 只是记录模板，**不会被脚本自动加载**，适配器读进程环境变量），设 `CROSSPILOT_DATA_MODE=live`
 - [ ] 跑 `scripts/capture_zhihu_snapshot.py` 落盘到 `data/snapshots/zhihu/<查询词>.json`（额度：搜索 10 次/日、热榜 2 次/日、直答 2 次/日，先规划查询词）
 - [ ] 快照由 `build_snapshot_document` 产出，`zhihu_snapshot.py` 校验通过（该模块是 schema 唯一校验口径）
-- [ ] **当前阻塞**：`scripts/capture_zhihu_snapshot.py` 在写入治理字段后未重算 `content_sha256`，临时复现显示生成快照无法加载。修复并补回归测试前，禁止用 `--overwrite` 替换真实快照
+- [x] 捕获脚本已在治理字段写入后重算 `content_sha256`，并补“生成→加载”回归测试；live 首跑仍待 Access Secret 与端点响应核验，覆盖真实快照须显式 `--overwrite`
 - [ ] 合规最小集：摘录 ≤300 字符、作者匿名化（`author_anonymous_id`）、链接回源；顶层与逐卡 `is_demo_data` 一致，不与真实反馈混排
 - [ ] 无发布日期元数据的卡**不收录**（不以捕获日冒充发布日）
 
@@ -109,7 +109,8 @@
 
 - [ ] **GDELT**：禁止趋势分析、跨时间比较、量级统计；只可验证检索式与取定性示例
 - [ ] **Safety Gate**：品类分析前先过滤（Motor vehicles 占 46%）；适配器只取近邻品类 519 条
-- [ ] **amazon_reviews_2023**：美国站样本，对德国市场不构成 L1，不得冒充德国证据
+- [ ] **amazon_reviews_2023 / amazon_us_travel**：美国站样本，对德国市场不构成 L1，不得冒充德国证据；`amazon_us_travel` 的 `review_id` 为派生哈希、链接为商品页
+- [ ] **olist_brazil**：CC BY-NC-SA 4.0，仅非商业、须署名与相同方式共享；订单级评论可关联多商品，不得冒充单商品评论
 - [ ] **gerestaurant / marc / usage_bielefeld**：基准只作立场评测，不进证据卡；gerestaurant 禁止外推商品域；marc 商业化即下线；usage_bielefeld 无文本层
 - [ ] **eurostat_isoc / eu_comext**：仅作语境；CN8 八位细目不可得，不做细分贸易结构分析
 

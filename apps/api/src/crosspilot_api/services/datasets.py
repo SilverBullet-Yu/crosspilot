@@ -53,6 +53,20 @@ REGISTRY: dict[str, DataSource] = {
         "子集——对德国市场不构成 L1，德国侧仍需品牌授权导出",
         Tier.L1, "P1",
     ),
+    "amazon_us_travel": DataSource(
+        "amazon_us_travel", "Apache-2.0", True, False,
+        "Amazon Reviews 2023 的 Amazon_Fashion 分片内按商品元数据关键词筛选的"
+        "美国旅行收纳相关评论；含稳定派生 review_id 与商品页链接，但无原生评论"
+        "permalink。仅作美国市场一手反馈，对德国市场不构成 L1",
+        Tier.L1, "P1",
+    ),
+    "olist_brazil": DataSource(
+        "olist_brazil", "CC-BY-NC-SA-4.0", False, False,
+        "巴西 Olist 真实匿名电商数据（2016–2018），含订单级评论、商品与客户州字段；"
+        "评论可关联多商品且无公开评论永久链接。仅限非商业用途，须署名并采用"
+        "相同方式共享；不得冒充德国市场证据",
+        Tier.L1, "P1",
+    ),
     "hf_dataset_viewer": DataSource(
         "hf_dataset_viewer", "open", True, False,
         "2026-11-20 实测：huggingface.co 与 datasets-server.huggingface.co "

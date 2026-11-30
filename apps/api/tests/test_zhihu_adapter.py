@@ -609,6 +609,43 @@ def test_snapshot_path_sanitizes_illegal_characters() -> None:
     assert snapshot_path("a/b").name != snapshot_path("a?b").name
 
 
+def test_capture_write_snapshot_passes_loader_integrity_check(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """捕获脚本补齐治理字段后必须重算哈希，且测试不得触碰真实快照。"""
+    import importlib.util
+
+    script = REPO_ROOT / "scripts" / "capture_zhihu_snapshot.py"
+    spec = importlib.util.spec_from_file_location("crosspilot_capture_zhihu", script)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+
+    path = tmp_path / "captured.json"
+    monkeypatch.setattr(module, "snapshot_path", lambda query: path)
+    monkeypatch.setattr(zhihu_snapshot, "snapshot_path", lambda query: path)
+    written = module.write_snapshot(
+        "回归测试快照",
+        [
+            zhihu_client.ZhihuExtraction(
+                title="标题",
+                excerpt="摘录",
+                source_url="https://www.zhihu.com/answer/1",
+                published_on=date(2026, 1, 1),
+                author_anonymous_id="zh-author:test",
+            )
+        ],
+        raw_ref={"status": "missing", "reason": "测试未提供原始响应"},
+    )
+
+    assert written == path
+    document = json.loads(path.read_text(encoding="utf-8"))
+    assert document["content_sha256"] == zhihu_snapshot.snapshot_content_sha256(document)
+    cards, notice = load_zhihu_snapshot("回归测试快照")
+    assert notice is None
+    assert len(cards) == 1
+
+
 def test_capture_scrubber_allowlists_fields_and_sanitizes_all_free_text(
     tmp_path: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:

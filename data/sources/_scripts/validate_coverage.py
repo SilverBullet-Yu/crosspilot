@@ -26,6 +26,7 @@ TABLES = (
     ("openalex", "openalex_works_2021_2026.csv", "publication_date", "iso"),
     ("gdelt", "gdelt_de_coverage_2021_2026.csv", "seen_date_utc", "gdelt"),
     ("amazon_reviews_2023", "amazon_reviews_2023_pilot_2021_2026.csv", "review_date", "iso"),
+    ("amazon_us_travel", "amazon_us_travel_reviews_2021_2026.csv", "review_date", "iso"),
 )
 # 来源的固有发布节奏（天）。周更来源不可能有逐日数据，
 # 密度须按"实际期数 / 应有期数"衡量，否则误判为稀疏。

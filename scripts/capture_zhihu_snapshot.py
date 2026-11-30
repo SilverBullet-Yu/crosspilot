@@ -52,6 +52,7 @@ from crosspilot_api.services.zhihu_client import (
 from crosspilot_api.services.zhihu_snapshot import (
     build_snapshot_document,
     sanitize_query_filename,
+    snapshot_content_sha256,
     snapshot_path,
 )
 
@@ -178,6 +179,8 @@ def write_snapshot(query: str, extractions: list[ZhihuExtraction], *,
         "note": "由 capture_zhihu_snapshot.py 自动生成；排除项记入 excluded_cards",
     }
     document["excluded_cards"] = []
+    # 治理字段已全部就位；复用加载器算法，覆盖除自身外的完整文档。
+    document["content_sha256"] = snapshot_content_sha256(document)
     target.parent.mkdir(parents=True, exist_ok=True)
     atomic_write_text(
         target,

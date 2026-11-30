@@ -1,6 +1,6 @@
 # 维度 03｜德国侧反馈的合法获取路径（对应清单 P0-1）
 
-核对日期：2026-11-18；契约更新：2026-11-27
+核对日期：2026-11-18；契约更新：2026-11-27；执行材料补齐：2026-11-30
 
 ## 说明：本维度能做什么、不能做什么
 
@@ -79,18 +79,106 @@
 3. 商品资料：标题、ASIN/商品 ID、变体、上架状态、当前详情页首屏卖点、目标决策日期。
 4. 数据范围说明：导出日期、覆盖时间、站点、样本量、是否包含全部差评/退货反馈；请尽量按星级、时间与商品变体分层，并附采样框及去重后每个卖点的支持/反对/无极性计数。
 
+### 3.6.1 离线 JSON / CSV 交付模板
+
+优先使用工作台 `/workbench?scenario=real` 导出的 `crosspilot-l1-import-template.json`，它会保留当前查询词与自定义卖点术语。离线交付时按下列结构补齐；尖括号内容只是占位说明，**不得直接导入**。
+
+```json
+{
+  "schema_version": 1,
+  "query": "旅行收纳包",
+  "market": "de",
+  "source_id": "<品牌德国站导出>",
+  "authorization": "<授权说明>",
+  "authorization_ref": "<合同号或导出记录号>",
+  "authorization_evidence_sha256": "",
+  "authorization_reviewed_by": "",
+  "authorization_reviewed_at": "",
+  "authorization_scope": ["internal_product_validation"],
+  "claim_terms": {},
+  "is_demo_data": false,
+  "cards": [
+    {
+      "review_id": "<来源系统原始评论 ID>",
+      "excerpt": "<脱敏原文摘录，不超过 300 字符>",
+      "source_url": "<HTTPS 原文页或授权导出记录链接>",
+      "published_on": "YYYY-MM-DD",
+      "language": "de",
+      "relevance": "relevant",
+      "claim_id": "capacity"
+    }
+  ]
+}
+```
+
+`relevance=irrelevant` 时不填 `claim_id`；产品相关但无法归属时填 `claim_id="unassigned"`。首轮交付不要求品牌方填写立场；立场、复核说明和 `classification_method` 由 `/review` 人工复核后回导。自定义卖点的术语只放在顶层 `claim_terms`，不要写进每张卡。
+
+CSV 最小表头如下，保存为 UTF-8 BOM；顶层授权字段通过命令参数传入。
+
+```text
+review_id,excerpt,source_url,published_on,language,relevance,claim_id
+```
+
+```bash
+.venv/Scripts/python.exe scripts/import_l1_reviews.py \
+  --input brand-de-reviews.csv --query "旅行收纳包" \
+  --source-id "brand-de-export" \
+  --authorization "品牌授权导出，仅内部产品验证" \
+  --authorization-ref "AUTH-2026-001" \
+  --authorization-scope internal_product_validation \
+  --dry-run
+```
+
+授权证据复核完成后，再带 `--authorization-evidence-sha256`、`--authorization-reviewed-by`、`--authorization-reviewed-at` 重跑 dry-run；确认摘要、重复簇和逐卖点计数无误后才去掉 `--dry-run`。若授权包含模型处理、赛事演示或公开展示，分别追加对应的 `--authorization-scope` 值，不得只写“已授权”。
+
+### 3.6.2 采样旁表
+
+当前证据卡契约没有星级和变体字段，数据提供方须另交一张旁表，不能从评论文本猜测。旁表与评论文件通过 `review_id` 一对一关联，不进入公开仓库。
+
+```text
+review_id,product_id,variant,star_rating,market_basis
+```
+
+| 字段 | 填写要求 |
+|---|---|
+| `review_id` | 与评论文件完全一致，文件内唯一 |
+| `product_id` | 品牌商品 ID 或 ASIN；混合商品时必填 |
+| `variant` | 颜色/尺寸/套装等变体；未知填 `unknown` |
+| `star_rating` | 1–5 的原始星级；未知留空，不推断 |
+| `market_basis` | 如 `amazon.de`、`order_shipping_country:DE`；不能用“德语”代替 |
+
+采样时按 `claim_id × stance × published_month` 生成确定性清单，并用旁表复核星级、变体与月份分布；旁表不改变 n≥30 门禁，也不得用于挑选有利评论。
+
+### 3.6.3 授权与数据处理确认单
+
+由品牌数据控制者与项目负责人填写，合规负责人确认后作为 `authorization_ref` 对应的证据文件：
+
+- 双方主体与联系人：数据控制者、处理者、授权签字人、项目复核人。
+- 数据范围：商品 ID/ASIN、站点、导出日期、覆盖期间、评论条数、是否含全部差评与退货反馈。
+- 用途范围：`internal_product_validation`、`model_processing`、`contest_demo`、`public_display` 四项分别勾选；未勾选即不授权。
+- 模型处理：若勾选，记录服务商、部署区域、是否保留输入、分包处理者与跨境传输结论。
+- 隐私处理：确认交付文件已去除昵称、头像、邮箱、电话、地址；确认是否需 DPA、LIA 或第 14 条告知安排。
+- 留存与删除：原始导出、脱敏快照、复核回导、运营归档分别保留期限、到期删除责任人与删除证明方式。
+- 交付边界：默认仅本地保存，`data/snapshots/l1/` 与 `data/reports/l1/` 不入公开仓库；公开展示或提交前重新核对 `contest_demo` / `public_display`。
+- 回传与签署：约定加密回传方式、授权编号、签署日期、授权期限与撤销/变更联系人。
+
 ## 3.7 跨境运营试用执行包
 
 **前置条件**：授权 L1 已通过 dry-run 并导入；`real` 场景只含真实卡；运营本人是品牌负责人、德国站运营或跨境代运营，不能由 Agent 代填。
 
-**建议时长**：30–45 分钟。
+**建议时长**：30–45 分钟；若包含同组原型测试，另预留 45–60 分钟。
+
+**人员与物料**：1 位真实运营、1 位观察记录人、5–8 位同一组目标参与者；两套仅变量不同的原型（多隔层版 / 开放空间版）、相同装载物品与重量/件数清单、计时器、观察表、参与者同意说明。装载量和成功判据必须在测试前由商品负责人确定，不能看到结果后修改。
 
 1. **先独立记录初始判断**：在查看证据前写下当前首屏卖点、保留/修改/暂停决定及理由。
 2. **核对证据出处**：打开 `/workbench?scenario=real`，逐条查看活跃卖点的独立判定；每个卖点至少核对一组真实 `review_id: source_url`，并检查市场、日期与 `authorization_ref`。
 3. **做出运营决定**：对每条活跃卖点写「保留 / 修改 / 暂停」及依据；明确哪些来自 L1、哪些只是 L2/L3 待验证问题。
-4. **处理样本分歧**：对存在分歧的卖点执行同组原型测试——同一测试组/参与者分别使用多隔层版与开放空间版，逐条件记录装什么、怎么取、哪里麻烦；不把 Agent 推断当运营意见。
+4. **处理样本分歧**：对存在分歧的卖点执行同组原型测试——同一测试组/参与者分别使用多隔层版和开放空间版，逐条件记录装什么、怎么取、哪里麻烦；不把 Agent 推断当运营意见。参与者顺序按 AB/BA 平衡，避免所有先试同一版本。
 5. **逐卖点回填真实轮次**：在工作台为每条活跃卖点保存一轮 `real` 场景记录，引用该卖点真实 `review_id: source_url`，确认 `market=de` 与当前 `l1SnapshotSha256`，填写观察、决定、理由、下一步与负责人，由运营本人确认。
 6. **归档并复核门禁**：在 `/history` 导出 `crosspilot-validation-rounds.json`，先 dry-run 再正式归档；运行 `scripts/audit_case.py` 确认达到 `trial_complete`。`/history` 的运营总结表单可另存为交接说明，但单独导出总结表不会计入 readiness。
+
+同组原型观察表至少记录：`groupId`、匿名 `participantCode`、测试顺序、条件版本、装载物品与数量、装载耗时、取物耗时、错误/求助次数、麻烦点原话、成功与否、观察人。参与者同意说明需覆盖测试目的、匿名编号、可随时退出、不收集联系方式和影像默认不录制；最终观察表不得包含真实姓名或联系方式。
+
 
 ```bash
 .venv/Scripts/python.exe scripts/import_validation_rounds.py \

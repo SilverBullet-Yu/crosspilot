@@ -11,6 +11,8 @@
 | 3 | OPUS 只取 ParaCrawl，排除 OpenSubtitles | 拉取语料时 | 底层字幕条款不明，商用受限 | `apps/api/src/crosspilot_api/services/datasets.py` |
 | 4 | Comtrade 必须注册免费账号 | 任何贸易数据调用 | 截断与完整返回外观一致，500 行可掩盖 4 万行 | `apps/api/src/crosspilot_api/services/datasets.py` 的 REGISTRY 与 `assert_usable` 凭据闸门；调用适配器尚未实现 |
 | 5 | DeepL API Free 档禁止传入含个人数据的文本 | 翻译评论原文、用户名、联系方式 | Free 档无 DPA，文本可能用于改进服务，构成 GDPR 问题 | `apps/api/src/crosspilot_api/services/datasets.py` 的 REGISTRY 与凭据闸门；PII 调用前检查与适配器尚未实现 |
+| 6 | `amazon_us_travel` 仅作美国市场 L1 | 将美国 Amazon 评论写入德国/欧洲消费者证据 | 市场归属错误，形成虚假跨市场结论 | `data/sources/amazon_us_travel/README.md` 与 manifest `market=us` |
+| 7 | `olist_brazil` 仅限非商业且须 ShareAlike | 商用、闭源分发或删除署名/许可 | 违反 CC BY-NC-SA 4.0 | `services/datasets.py` 的 `commercial_ok=false` 与数据源 README |
 
 ## 一之二、扩展源调用纪律（2026-11-20 新增）
 
