@@ -338,12 +338,12 @@ def rebuild_gdelt() -> int:
         "time_coverage_sparse": True,
         "time_coverage_note": (
             "sort=datedesc + maxrecords=250 使每窗只取到窗口末端的 250 条。"
-            "en_luggage_de_src 四窗共 1000 条，实际仅覆盖 33 天 / 730 天（4.5%）。"
+            "en_luggage_de_src 四窗共 999 条，按 UTC 日历日去重后实际覆盖 34 天 / 730 天（4.7%）。"
             "行数充足不等于时间覆盖充足，禁止用于任何跨时间比较或趋势结论。"
         ),
         "window_actual_day_spans": {
-            "de_luggage_de_lang/2021H2": 84, "de_luggage_de_lang/2022H2": 88,
-            "en_luggage_de_src/2021H1": 8, "en_luggage_de_src/2021H2": 11,
+            "de_luggage_de_lang/2021H2": 28, "de_luggage_de_lang/2022H2": 27,
+            "en_luggage_de_src/2021H1": 8, "en_luggage_de_src/2021H2": 12,
             "en_luggage_de_src/2022H1": 3, "en_luggage_de_src/2022H2": 11,
         },
         "rebuilt_from_raw": True,

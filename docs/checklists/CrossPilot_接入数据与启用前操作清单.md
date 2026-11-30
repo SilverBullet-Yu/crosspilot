@@ -6,7 +6,7 @@
 
 > 本清单位于仓库内 `docs/checklists/`；文中 `apps/`、`docs/`、`data/`、`scripts/` 等路径均相对仓库根目录。
 
-约定来源：`data/sources/README.md`（四件套）、`services/datasets.py`（注册表）、`docs/CONSTRAINTS.md`（硬约束）、`.env.example`（凭据）、ADR-0002 ~ 0005。任何改动以这几处现行版本为准。
+约定来源：`data/sources/README.md`（四件套）、`apps/api/src/crosspilot_api/services/datasets.py`（注册表）、`docs/CONSTRAINTS.md`（硬约束）、`.env.example`（凭据）、ADR-0002 ~ 0005。任何改动以这几处现行版本为准。
 
 ---
 
@@ -17,22 +17,23 @@
 **A1. 抓取与落地**
 - [ ] 在 `data/sources/_scripts/` 新增 `fetch_<source>.py`；时间窗引用 `common.py` 的 `WINDOW_START / WINDOW_END`，不得另行定义
 - [ ] 抓取逻辑带退避重试与留痕 `Provenance`（一行一次 HTTP 调用：URL、状态码、字节数、SHA-256、UTC 时间）
-- [ ] 产出四件套 + raw 到 `data/sources/<source>/`：
+- [ ] 产出四件套 + 本地可选 raw 到 `data/sources/<source>/`：
   - 主表 `<source>_<window>.csv`（UTF-8-BOM、长表）
   - `provenance.csv`
   - `manifest.json`（时间窗、许可、层级、行数、截断记录；静态基准须声明 `time_coverage_applicable: false`）
   - `README.md`（来源、许可、层级、字段、使用约束、复现命令）
-  - `raw/` 原始响应（未经改动）
+  - `raw/` 原始响应（未经改动；本地复核用，公开仓库默认不分发）
 - [ ] 许可原件存入 `data/licenses/`
 
-**A2. 注册与许可边界（不登记即拒绝加载）**
-- [ ] 在 `services/datasets.py` 的 REGISTRY 登记：`tier`（L1/L2/L3/BENCHMARK）、`license`、`commercial_ok`、`requires_credential`、`priority`（P0/P1/P2）
+**A2. 注册与许可边界（适配器必须显式调用闸门）**
+- [ ] 在 `apps/api/src/crosspilot_api/services/datasets.py` 的 REGISTRY 登记：`tier`（L1/L2/L3/BENCHMARK）、`license`、`commercial_ok`、`requires_credential`、`priority`（P0/P1/P2）
 - [ ] 卖家自撰文案类来源必须标 `seller_side_only=True`（只能进「企业假设」栏）
 - [ ] 受硬约束 2 管辖的来源（Amazon 学术类）确认商业化下线路径
 - [ ] manifest 声明的层级与 REGISTRY 登记的 tier **必须一致**（不一致视为数据错标）
 
 **A3. 适配器与契约**
-- [ ] 新增 services 适配器把主表转成 EvidenceCard，字段对齐 `packages/contracts/evidence-card.schema.json`（六个必现字段；schema `additionalProperties=false`）
+- [ ] 新增 `apps/api/src/crosspilot_api/services/` 适配器把主表转成 EvidenceCard，字段对齐 `packages/contracts/evidence-card.schema.json`（六个必现字段；schema `additionalProperties=false`）
+- [ ] 适配器显式调用 `assert_usable`；写入消费者证据侧前再调用 `assert_demand_side`。当前没有统一装载器，未接线不会自动拦截
 - [ ] 适配器内显式执行层级闸门：L2/L3 只产出待验证问题，不得单独支撑偏好结论（`domain/evidence.py`）
 - [ ] 文本进立场抽取前先过 `sanitize_excerpt`（≤300 字符，不含 PII）
 - [ ] 有已知缺口/禁令的，写进该源 `README.md` 并在 manifest 声明（参照 gdelt 的 SPARSE 写法）
@@ -46,13 +47,14 @@
 - [ ] 凭据就绪（shell 导出 `ZHIHU_ACCESS_SECRET`——`.env` 只是记录模板，**不会被脚本自动加载**，适配器读进程环境变量），设 `CROSSPILOT_DATA_MODE=live`
 - [ ] 跑 `scripts/capture_zhihu_snapshot.py` 落盘到 `data/snapshots/zhihu/<查询词>.json`（额度：搜索 10 次/日、热榜 2 次/日、直答 2 次/日，先规划查询词）
 - [ ] 快照由 `build_snapshot_document` 产出，`zhihu_snapshot.py` 校验通过（该模块是 schema 唯一校验口径）
+- [ ] **当前阻塞**：`capture_zhihu_snapshot.py` 在写入治理字段后未重算 `content_sha256`，临时复现显示生成快照无法加载。修复并补回归测试前，禁止用 `--overwrite` 替换真实快照
 - [ ] 合规最小集：摘录 ≤300 字符、作者匿名化（`author_anonymous_id`）、链接回源；顶层与逐卡 `is_demo_data` 一致，不与真实反馈混排
 - [ ] 无发布日期元数据的卡**不收录**（不以捕获日冒充发布日）
 
 ### 路径 B2：授权德国 L1 本地导入 → `data/snapshots/l1/`
 
 - [ ] 授权范围明确覆盖内部产品验证；`authorization_scope` 至少包含 `internal_product_validation`，模型处理/赛事演示/公开展示分别声明；若计划公开展示评论，还需覆盖该用途，并留存可审计的 `authorization_ref`
-- [ ] 优先从工作台导出 `crosspilot-l1-import-template.json` 获取 query 与自定义 `claim_terms`；模板不含评论/授权凭据，补齐 `source_id`、`authorization`、`authorization_ref`、`authorization_evidence_sha256`、`authorization_reviewed_by`、`authorization_reviewed_at`、`cards` 前不得导入
+- [ ] 优先从工作台导出 `crosspilot-l1-import-template.json` 获取 query 与自定义 `claim_terms`；模板不含评论/授权凭据，补齐 `source_id`、`authorization`、`authorization_ref`、`cards` 前可导入；`authorization_evidence_sha256`、`authorization_reviewed_by`、`authorization_reviewed_at` 必须在 readiness 前补齐
 - [ ] 授权证据哈希、复核人与复核日期要么全缺（旧快照可读但 readiness 阻塞），要么齐全；readiness 只确认本地声明已复核，不代表独立验证授权真实性
 - [ ] CSV/JSON 每条评论含原始 `review_id`、`excerpt`、`source_url`、`published_on`、`language`；已归属相关评论含 `claim_id`，相关但未归属评论标记 `claim_id=unassigned`，不相关评论设 `relevance=irrelevant` 且不填 `claim_id`
 - [ ] 自定义卖点使用 JSON 顶层 `claim_terms` 声明 1–20 个本地语言术语；同一 `claim_id` 范围一致，术语进入快照哈希、API `aspect_terms` 与复核回导 JSON
@@ -121,10 +123,10 @@
 
 - [ ] 证据不足渲染为独立空状态卡片；证据冲突左右并排原文（缺一即功能未完成）
 - [ ] `bash scripts/check.sh` 八道全绿；fresh clone 的 CI 使用 `validate_sources.py --public` 与 `validate_quality.py --public`，明确跳过 MARC 主表和未分发 raw，不把预期缺项当绿灯
-- [ ] `bash scripts/check_web.sh` 118 断言全绿；`apps/web` 下 `npm test` 48 项、`npm run test:e2e` 10 项通过；录屏/提交前必跑
+- [ ] `bash scripts/check_web.sh` 118 断言全绿；`apps/web` 下 `npm test` 48 项、`npm run test:e2e -- --workers=1` 10 项通过；录屏/提交前必跑
 - [ ] 演示 Runbook（`docs/demo/演示说明.md`）三场景可达，截图与当前版本一致
 - [ ] GitHub public 仓库 `SilverBullet-Yu/crosspilot` 的 `main` 与本地一致，最近一次 push 的 CI 为 success
-- [ ] `../status/STATUS.md` 更新为当前状态（唯一事实来源，交班最后一件事）
+- [ ] `docs/status/STATUS.md` 更新为当前状态（唯一事实来源，交班最后一件事）
 - [ ] `docs/devlog/` 每日记录齐全（赛事创作真实性佐证）
 
 ---
@@ -133,8 +135,8 @@
 
 | 阶段 | 必做 | 会挂的点 |
 |---|---|---|
-| 抓取 | fetch 脚本 + 四件套 + raw | 时间窗绕过 common.py、provenance 缺行 |
-| 注册 | REGISTRY 登记 | 忘记登记 → 适配器拒绝加载 |
+| 抓取 | fetch 脚本 + 四件套 + 本地可选 raw | 时间窗绕过 common.py、provenance 缺行 |
+| 注册 | REGISTRY 登记 + 适配器显式调用 `assert_usable` / `assert_demand_side` | 忘记登记或未接线 → 闸门不执行 |
 | 适配 | 契约对齐 + 层级闸门 | L2/L3 混入偏好结论、摘录超 300 字符 |
 | 启用 | 凭据 + 模式 + 禁令复核 | GDELT 当趋势用、美国站冒充德国 L1 |
 | 交付 | 双自检 + STATUS + devlog | 截止 12-07 10:00，逾期不可修改 |

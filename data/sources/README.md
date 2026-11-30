@@ -14,7 +14,7 @@
 | `<source>_<window>.csv` | 可追溯主表，UTF-8-BOM，长表格式 | 是 |
 | `provenance.csv` | **一行一次 HTTP 调用**：URL、状态码、字节数、耗时、SHA-256、UTC 时间 | 是 |
 | `manifest.json` | 机器可读元数据：时间窗、许可、层级、行数、截断记录 | 是 |
-| `raw/` | 原始响应，未经改动，供复核 | 是 |
+| `raw/` | 原始响应，未经改动，供本地复核；公开仓库默认不分发 | 本地可选 |
 
 `_scripts/` 存放抓取脚本，`common.py` 单点定义时间窗与留痕逻辑。
 
@@ -27,10 +27,10 @@
 | `openalex/` | OpenAlex 跨境认知与 ABSA 文献 | L3 | 无 | 开放 | 2,454 | 2021–2026 | 每主题前 500 条；raw 25/25 页完整 |
 | `gdelt/` | GDELT DOC 2.0 德语媒体语境 | L3 | 无 | 须署名 | 1,090 | **仅 2021H1–2022H2** | ⚠️ **限速致 2023–2026 缺失；且已取回窗口时间覆盖仅 15.1%** |
 | `amazon_reviews_2023/` | Amazon Reviews 2023 试点 | L1* | 无 | Apache-2.0 | **6,146** | 2021-01 – 2023-09 | ⚠️ **试点：仅全库最小分片（美国站）；源数据止于 2023-09**；已按稳定 `review_id` 去重 |
-| `gerestaurant/` | GERestaurant 德语餐厅评论 ABSA 标注 | BENCHMARK | 无 | CC-BY-4.0 | **3,078** | 静态基准，无时间序列 | 单文件完整下载（3,078/3,078） |
+| `gerestaurant/` | GERestaurant 德语餐厅评论 ABSA 标注 | BENCHMARK | 无 | CC-BY-4.0 为推定依据；上游 LICENSE 待确认，当前不可商用 | **3,078** | 静态基准，无时间序列 | 单文件完整下载（3,078/3,078） |
 | `marc/` | MARC 德语商品评论（mteb 镜像路径） | BENCHMARK | 无 | 研究许可（**硬约束 2**） | **10,000** | 静态基准，无时间序列 | de test+validation 各 5,000，SHA-256 全留痕 |
 | `eu_comext/` | Eurostat Comext DS-045409 HS4202 中国→德国贸易 | L3 | 无 | Eurostat 开放数据 | **1,924** | 2021–2026 | 年度 130 + 月度 1,794；双库交叉互验；CN8 细目 API 不可得 |
-| `usage_bielefeld/` | USAGE（Bielefeld）英德评论立场标注基准 | BENCHMARK | 无 | ODC-By 1.0 | **25,292**（另 1,233 条评论汇总表） | 静态基准，无时间序列 | 单包完整下载（gzip CRC + 规模断言 622/611） |
+| `usage_bielefeld/` | USAGE（Bielefeld）英德评论立场标注基准 | BENCHMARK | 无 | ODC-By 1.0；项目保守不可商用 | **25,292**（另 1,233 条评论汇总表） | 静态基准，无时间序列 | 单包完整下载（gzip CRC + 规模断言 622/611） |
 
 ### 2.0 行数口径（三种，不可混用 —— 修复 D-10）
 
@@ -51,7 +51,7 @@
 
 > **公开仓库说明（2026-11-21）**：`marc/` 主表 CSV 因 Amazon 学术研究许可**禁再发布**
 > 不随仓库分发（本地保留，凭 `_scripts/fetch_marc.py` 复现），见其 README 首节；
-> 其余来源许可均允许随仓库分发并已在各源 README 署名。
+> 其余已分发来源按各源 README / manifest 的许可与保守口径处理；GERestaurant 上游 LICENSE 待确认，当前按不可商用执行。
 
 **L1\* 说明**：`amazon_reviews_2023` 数据集类别是一手消费者反馈（L1），但实测为 **Amazon.com 美国全站数据，无 marketplace/language 列，无法筛出德国子集**（官方 tags 标 language:en）——对德国市场不构成 L1 证据，不得用英文评论冒充德国市场证据，详见其 README 第二节。其余五个来源均为 L3，按 `docs/CONSTRAINTS.md` 硬约束 1，不能单独支撑消费者偏好结论，只能作市场语境、监管信号与方法论引用。`gerestaurant/` 为 BENCHMARK 基准（餐厅域），只作立场基线评测，不进证据卡；`usage_bielefeld/` 为 BENCHMARK 基准（商品域 span 标注，无文本层），只作 span 级评测基准，不进证据卡。
 
@@ -59,7 +59,7 @@
 
 | 来源 | 缺口 | 影响 |
 |---|---|---|
-| `gdelt/` | ① 2023–2026 全部半年窗因 429 未取回；② 已取回的 4 窗触顶 250 条，**`en_luggage_de_src` 四窗共 1000 条实际只覆盖 33 天 / 730 天（4.5%）**；③ 全表时间覆盖密度 15.1% | **禁止**用于趋势分析、跨时间比较、量级统计。仅可验证检索式与取定性示例 |
+| `gdelt/` | ① 2023–2026 全部半年窗因 429 未取回；② 已取回的 4 窗触顶 250 条，**`en_luggage_de_src` 四窗共 999 条按 UTC 日历日去重后实际只覆盖 34 天 / 730 天（4.7%）**；③ 全表时间覆盖密度 15.1% | **禁止**用于趋势分析、跨时间比较、量级统计。仅可验证检索式与取定性示例 |
 | `eurostat_isoc/` | 2026 调查年数据源端未发布 | 非抓取失败，属正常时滞 |
 | `openalex/` | 每主题仅取相关性前 500 条（命中总数达数十万） | 用于方法论引用，不可当作文献计量普查。**原始响应已补齐 25/25 页**（修复 D-04），主表可离线逐字节重建 |
 | `eu_safety_gate/` | Motor vehicles 占 **1,504 / 3,255（46%）**（2026-11-21 复核修正，早期记录 1,167 有误） | 品类分析前必须先过滤，否则结论被汽车召回主导 |
@@ -92,7 +92,7 @@
 | `_scripts/resume_safety_gate.py` | **仅补缺失期次**，可反复运行直至完整 |
 | `_scripts/fetch_openalex.py` | OpenAlex 多主题分页抓取（**每主题每页均落盘 raw**，修复 D-04） |
 | `_scripts/fetch_gdelt.py` | GDELT 按半年窗抓取（强节流） |
-| `_scripts/fetch_amazon_reviews.py` | Amazon Reviews 2023 经 hf-mirror.com 镜像试点接入（探测 + 分片下载 + 建表一体，429 按 retryAfter 退避，分片按字节数续传） |
+| `_scripts/fetch_amazon_reviews.py` | Amazon Reviews 2023 经 hf-mirror.com 镜像试点接入（探测 + 分片下载 + 建表一体，429 按 retryAfter 退避；完整且同尺寸分片跳过，半片或尺寸不符整片重下） |
 | `_scripts/fetch_gerestaurant.py` | GERestaurant 经 GitHub codeload zip 接入（上游 + 数据 fork 各一次调用；zip 已落盘自动跳过，主表从本地 raw 重建即离线 rebuild） |
 | `_scripts/fetch_marc.py` | MARC 经 mteb/amazon_reviews_multi 镜像 resolve 路径接入（503 抖动退避重试；SHA-256 全留痕；主表从本地 raw 重建即离线 rebuild） |
 | `_scripts/fetch_eu_comext.py` | Comext DS-045409 专用 API 按过滤取数（官方明示禁止整库下载，无过滤请求会流式超时；月度求和与年度逐位互验 + DS-059341 双库交叉） |
@@ -138,7 +138,7 @@
 
 ## 六、入库纪律
 
-- 新增来源必须同时在 `services/datasets.py:REGISTRY` 登记，否则适配器拒绝加载。
+- 新增来源必须同时在 `apps/api/src/crosspilot_api/services/datasets.py:REGISTRY` 登记；适配器显式调用 `assert_usable`，写入消费者证据侧前调用 `assert_demand_side`。当前没有统一装载器，未接线不会自动拦截。
 - 时间窗只在 `_scripts/common.py` 改，不在各脚本内散落硬编码。
 - 分页上限类来源（GDELT 250、OpenAlex 100）触顶必须记入 `manifest.json` 的 `truncated_windows`；**截断与完整返回外观一致**，不记录等于埋坑（硬约束 4 的失败模式）。
 - 自由文本来源须清洗邮箱与电话（Safety Gate 已做）。
