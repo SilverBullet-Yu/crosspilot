@@ -17,12 +17,12 @@
 **A1. 抓取与落地**
 - [ ] 在 `data/sources/_scripts/` 新增 `fetch_<source>.py`；时间窗引用 `common.py` 的 `WINDOW_START / WINDOW_END`，不得另行定义
 - [ ] 抓取逻辑带退避重试与留痕 `Provenance`（一行一次 HTTP 调用：URL、状态码、字节数、SHA-256、UTC 时间）
-- [ ] 产出四件套 + 本地可选 raw 到 `data/sources/<source>/`：
+- [ ] 产出四件套 + 本地必留 raw 到 `data/sources/<source>/`：
   - 主表 `<source>_<window>.csv`（UTF-8-BOM、长表）
   - `provenance.csv`
   - `manifest.json`（时间窗、许可、层级、行数、截断记录；静态基准须声明 `time_coverage_applicable: false`）
   - `README.md`（来源、许可、层级、字段、使用约束、复现命令）
-  - `raw/` 原始响应（未经改动；本地复核用，公开仓库默认不分发）
+  - `raw/` 原始响应（未经改动；本地必须留存，公开仓库默认不分发）
 - [ ] 许可原件存入 `data/licenses/`
 
 **A2. 注册与许可边界（适配器必须显式调用闸门）**
@@ -47,7 +47,7 @@
 - [ ] 凭据就绪（shell 导出 `ZHIHU_ACCESS_SECRET`——`.env` 只是记录模板，**不会被脚本自动加载**，适配器读进程环境变量），设 `CROSSPILOT_DATA_MODE=live`
 - [ ] 跑 `scripts/capture_zhihu_snapshot.py` 落盘到 `data/snapshots/zhihu/<查询词>.json`（额度：搜索 10 次/日、热榜 2 次/日、直答 2 次/日，先规划查询词）
 - [ ] 快照由 `build_snapshot_document` 产出，`zhihu_snapshot.py` 校验通过（该模块是 schema 唯一校验口径）
-- [ ] **当前阻塞**：`capture_zhihu_snapshot.py` 在写入治理字段后未重算 `content_sha256`，临时复现显示生成快照无法加载。修复并补回归测试前，禁止用 `--overwrite` 替换真实快照
+- [ ] **当前阻塞**：`scripts/capture_zhihu_snapshot.py` 在写入治理字段后未重算 `content_sha256`，临时复现显示生成快照无法加载。修复并补回归测试前，禁止用 `--overwrite` 替换真实快照
 - [ ] 合规最小集：摘录 ≤300 字符、作者匿名化（`author_anonymous_id`）、链接回源；顶层与逐卡 `is_demo_data` 一致，不与真实反馈混排
 - [ ] 无发布日期元数据的卡**不收录**（不以捕获日冒充发布日）
 
@@ -135,7 +135,7 @@
 
 | 阶段 | 必做 | 会挂的点 |
 |---|---|---|
-| 抓取 | fetch 脚本 + 四件套 + 本地可选 raw | 时间窗绕过 common.py、provenance 缺行 |
+| 抓取 | fetch 脚本 + 四件套 + 本地必留 raw | 时间窗绕过 common.py、provenance 缺行 |
 | 注册 | REGISTRY 登记 + 适配器显式调用 `assert_usable` / `assert_demand_side` | 忘记登记或未接线 → 闸门不执行 |
 | 适配 | 契约对齐 + 层级闸门 | L2/L3 混入偏好结论、摘录超 300 字符 |
 | 启用 | 凭据 + 模式 + 禁令复核 | GDELT 当趋势用、美国站冒充德国 L1 |
