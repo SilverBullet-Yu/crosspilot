@@ -6,18 +6,18 @@
 
 | # | 约束 | 触发场景 | 违反后果 | 代码落点 |
 |---|---|---|---|---|
-| 1 | 知乎内容归 L2，不得单独支撑「消费者偏好」结论 | 向对照矩阵写入 stance | 二手转述与一手反馈同权，范畴错误 | `domain/evidence.py`、`services/datasets.py:assert_demand_side` |
-| 2 | MARC 商业化路径启动即下线 | ¥99—199 定价成立时 | 违反 Amazon 学术限定条款 | `services/datasets.py` |
-| 3 | OPUS 只取 ParaCrawl，排除 OpenSubtitles | 拉取语料时 | 底层字幕条款不明，商用受限 | `services/datasets.py` |
-| 4 | Comtrade 必须注册免费账号 | 任何贸易数据调用 | 截断与完整返回外观一致，500 行可掩盖 4 万行 | `services/datasets.py` |
-| 5 | DeepL API Free 档禁止传入含个人数据的文本 | 翻译评论原文、用户名、联系方式 | Free 档无 DPA，文本可能用于改进服务，构成 GDPR 问题 | `services/datasets.py` |
+| 1 | 知乎内容归 L2，不得单独支撑「消费者偏好」结论 | 向对照矩阵写入 stance | 二手转述与一手反馈同权，范畴错误 | `apps/api/src/crosspilot_api/domain/evidence.py`、`apps/api/src/crosspilot_api/services/datasets.py:assert_demand_side` |
+| 2 | MARC 商业化路径启动即下线 | ¥99—199 定价成立时 | 违反 Amazon 学术限定条款 | `apps/api/src/crosspilot_api/services/datasets.py` |
+| 3 | OPUS 只取 ParaCrawl，排除 OpenSubtitles | 拉取语料时 | 底层字幕条款不明，商用受限 | `apps/api/src/crosspilot_api/services/datasets.py` |
+| 4 | Comtrade 必须注册免费账号 | 任何贸易数据调用 | 截断与完整返回外观一致，500 行可掩盖 4 万行 | `apps/api/src/crosspilot_api/services/datasets.py` 的 REGISTRY 与 `assert_usable` 凭据闸门；调用适配器尚未实现 |
+| 5 | DeepL API Free 档禁止传入含个人数据的文本 | 翻译评论原文、用户名、联系方式 | Free 档无 DPA，文本可能用于改进服务，构成 GDPR 问题 | `apps/api/src/crosspilot_api/services/datasets.py` 的 REGISTRY 与凭据闸门；PII 调用前检查与适配器尚未实现 |
 
 ## 一之二、扩展源调用纪律（2026-11-20 新增）
 
 | 来源 | 纪律 | 原因 | 代码落点 |
 |---|---|---|---|
 | eBay Browse | 返回内容只进「企业假设」栏，不得写入消费者证据侧 | 是卖家自撰文案，非消费者反馈 | `assert_demand_side`（`seller_side_only`） |
-| eBay Browse | 5,000 次/日按 AppKey + API 名聚合，不按 marketplace 拆分 | DE 与 US 共用同一额度 | 适配器配额守卫 |
+| eBay Browse | 5,000 次/日按 AppKey + API 名聚合，不按 marketplace 拆分 | DE 与 US 共用同一额度 | REGISTRY 元数据；调用适配器尚未实现 |
 | GDELT | 请求间隔 ≥5s；单查询 ≤250 条，不得视为全量 | 与硬约束 4 同类截断失败模式 | `page_limit=250` |
 | HF Dataset Viewer | `/rows` `/filter` 单次 ≤100 行，必须显式分页 | 同上 | `page_limit=100` |
 | OpenAlex | 不再使用 `mailto` 参数；`per_page` ≤100，基础分页 ≤10,000 条 | 2026-02 起 polite pool 废弃，参数被忽略 | `page_limit=100` |

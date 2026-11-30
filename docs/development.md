@@ -23,10 +23,10 @@ npm run test:e2e
 
 - `check.sh`：八道全绿，Ruff、mypy strict（27 文件）、451 项 pytest、Schema、演示/fixtures 与 9 来源结构/时间/质量校验通过。
 - `check_web.sh`：vue-tsc、生产构建与 118/118 SSR 断言通过。
-- Vitest：48/48；Playwright Chromium E2E：10/10。
+- Vitest：48/48；Playwright Chromium E2E：10/10。2026-11-30 本机默认 8 worker 曾出现一次 15 秒检索超时，单项与完整 `--workers=1` 复跑均 10/10；远端 CI 默认并行 10/10。本地复跑可用 `npm run test:e2e -- --workers=1`，CI 仍按默认配置门禁。
 - Lighthouse 桌面快照：可访问性、最佳实践、SEO、代理可访问性树均为 100。
 - CI 使用 `python -m ruff` 并输出 GitHub 注解；带 shebang 的 Python CLI 脚本必须在 Git 中保留可执行模式，否则 Linux Ruff `EXE001` 会失败。
-- `main` 与 `origin/main` 同步，最新 CI `api` / `web` 均 success；真实案例 readiness 仍为 `blocked`。
+- 2026-11-30 核对时 `main` 与 `origin/main` 同步，最新 CI `api` / `web` 均 success；真实案例 readiness 仍为 `blocked`。
 
 ## 依赖与契约
 
@@ -38,6 +38,7 @@ npm run test:e2e
 
 - 去重/冲突检测最多 1000 张卡；轮次归档目录最多 5 MiB；单次 SSR/API 证据包最多 300 张卡。超限显式拒绝，不静默截断。
 - 前端保持 Nuxt 4.6。Nuxt 4.7 已完成临时副本评估：类型检查与构建通过，但 audit 风险未下降且新增弃用警告，因此不升级。
+- 知乎捕获脚本当前阻塞：治理字段在 `content_sha256` 计算后写入，生成快照无法通过加载校验；修复并补“生成→加载”回归前只允许 `--dry-run`，禁止覆盖真实快照。
 
 ## 相关文档
 

@@ -7,8 +7,8 @@
 | 论文 | Hellwig, Fehle, Bink, Wolff: *GERestaurant: A German Dataset of Annotated Restaurant Reviews for Aspect-Based Sentiment Analysis*, KONVENS 2024（[ACL Anthology 2024.konvens-main.14](https://aclanthology.org/2024.konvens-main.14/)） |
 | 上游仓库 | [NilsHellwig/GERestaurant](https://github.com/NilsHellwig/GERestaurant)（代码、标注指引、结果；**不含标注数据**，见下） |
 | 数据来源 | fork [kartik-gadhvi/GERestaurant](https://github.com/kartik-gadhvi/GERestaurant) 的 `data/dataset_filtered.json`（init 提交 2024-09-13，与论文发表同期） |
-| 底层素材 | Google Maps 餐厅评论（Google Maps 用户评论内容本身按 CC BY 4.0 分发） |
-| 许可 | **CC-BY-4.0**，可商用，**须署名**（引用上述论文并注明数据来源） |
+| 底层素材 | Google Maps 餐厅评论；CC-BY-4.0 为当前推定依据，仍需作者确认 |
+| 许可 | **上游 LICENSE 待确认**；REGISTRY 暂按 `commercial_ok=false` 保守执行，正式商用前须向作者确认并署名 |
 | 证据层级 | **BENCHMARK**（`services/datasets.py` Tier.BENCHMARK）——**只作评测基准，不进证据卡，不写消费者证据侧** |
 | 入库日期 | 2026-11-21 |
 
@@ -71,5 +71,5 @@ fork `kartik-gadhvi/GERestaurant` 的 init 提交（2024-09-13）恰好保留了
 - **不进证据卡。** `assert_demand_side("gerestaurant")` 会拒绝（tier 非 L1）；本目录不产生任何消费者偏好证据。
 - **金标立场是推导值**，不是数据集原生字段；insufficient 类混合了「真中性」与「混合评价」，对基线是偏难的类。
 - 主表 text 已清洗 PII，与 raw 原件可能有极少量字符差异（仅邮箱/电话替换处）。
-- 许可 CC-BY-4.0 依 REGISTRY 既有登记与底层 Google Maps 评论内容条款；上游 GitHub 仓库**无 LICENSE 文件**，正式商用前建议向作者再确认一次。
+- 许可口径：CC-BY-4.0 仅为推定依据；上游 GitHub 仓库**无 LICENSE 文件**，当前 `commercial_ok=false`，正式商用前须向作者确认。
 - 度量：见 `baseline_eval.md`（规则立场基线在本语料上的 accuracy / 宏 F1 / 混淆明细）。

@@ -12,13 +12,15 @@
 
 上一轮更新：2026-11-29（**全项目审计与修复 + 待办处置 + 第一性原理全量核查/对抗审查**：完成后端、前端、数据脚本、契约、CI 与文档四路审计，修复证据包络信任降级、L1 复核血缘、知乎快照原始响应校验、PII 共享检测、原子/追加式数据留痕、fixture 漂移检查、UI 键盘与焦点行为、SSR 门禁误判等问题；新增 10 张主表 manifest 行数核对与 PII 残留扫描。本轮将 Safety Gate 官方 `<reference>` 持久化进主表 `source_url`，运行期移除 raw 依赖与未验证推导 URL，缺失或异常链接 fail-closed；新增演示数据确定性清单与 SHA-256 复现门禁，前端 fixtures 绑定同一哈希。全量核查确认演示链路可条件放行，但发现数据脚本失败仍成功、前端验证标签页失效、契约约束漂移、授权信任根自证、readiness 状态/范围语义缺口等 P0/P1 待处理项，真实案例完成与公开部署暂不放行。`check.sh` 七道全绿：ruff、mypy strict（27 文件）、**400 测试**、演示数据/fixtures 复现校验、9 来源结构/时间覆盖/质量校验；`check_web.sh` 类型检查、生产构建与 **100/100 SSR 断言**通过；三份 fixtures 与 API 一致，`pip check` 无冲突。真实德国 L1、真人运营试用与 LLM 真实评测仍未完成；依赖漏洞、部署边界、性能与许可口径等列入待负责人决策，不以测试通过替代外部验收） ｜ 当值：待指派 ｜ 距提交截止（12-07 10:00）**8 天**
 
-**最新更新：2026-11-30（功能验收、可访问性与 CI 收口）**：新增 Vitest 纯函数测试与 Playwright Chromium E2E，并纳入 CI；修复夜间模式辅助文字对比度、`html lang`、meta description、Logo/主题按钮可访问名称、证据区域与引导弹窗语义，新增 `robots.txt` / `llms.txt`。浏览器实测工作台假设编辑/自定义创建/行动勾选/轮次草稿/运营记录持久化与隐私拦截，390px 下五个页面无横向溢出；Lighthouse 桌面快照的可访问性、最佳实践、SEO、代理可访问性树均为 100。CI 的 Ruff 调用改为 Python 模块入口并输出 GitHub 注解，5 个带 shebang 的 Python CLI 脚本补齐可执行模式，解决 Linux `EXE001`。当前 `check.sh` 八道全绿（Ruff、mypy strict 27 文件、**451 测试**、Schema、演示/fixtures、9 来源结构/时间/质量）；`check_web.sh` 通过 vue-tsc、生产构建与 **118/118 SSR**；前端单元 **48/48**、Chromium E2E **10/10**。`main` 已推送并与 `origin/main` 同步，最新 CI `api` / `web` 均 success。真实德国 L1、人工复核/样本门禁、真人运营试用与 LLM 真实评测仍未完成，readiness 保持 `blocked`。
+**功能验收更新：2026-11-30（功能验收、可访问性与 CI 收口）**：新增 Vitest 纯函数测试与 Playwright Chromium E2E，并纳入 CI；修复夜间模式辅助文字对比度、`html lang`、meta description、Logo/主题按钮可访问名称、证据区域与引导弹窗语义，新增 `robots.txt` / `llms.txt`。浏览器实测工作台假设编辑/自定义创建/行动勾选/轮次草稿/运营记录持久化与隐私拦截，390px 下五个页面无横向溢出；Lighthouse 桌面快照的可访问性、最佳实践、SEO、代理可访问性树均为 100。CI 的 Ruff 调用改为 Python 模块入口并输出 GitHub 注解，5 个带 shebang 的 Python CLI 脚本补齐可执行模式，解决 Linux `EXE001`。当前 `check.sh` 八道全绿（Ruff、mypy strict 27 文件、**451 测试**、Schema、演示/fixtures、9 来源结构/时间/质量）；`check_web.sh` 通过 vue-tsc、生产构建与 **118/118 SSR**；前端单元 **48/48**、Chromium E2E **10/10**。`main` 已推送并与 `origin/main` 同步，最新 CI `api` / `web` 均 success。真实德国 L1、人工复核/样本门禁、真人运营试用与 LLM 真实评测仍未完成，readiness 保持 `blocked`。
+
+**最新更新：2026-11-30（开发文档全量复核与 Git 整理）**：完成根 README、`docs/`、数据源说明、ADR、需求、演示、研究、设计规范与环境模板的全量复核，修正授权证据复核门禁、API 包络字段、conflict 34 张卡、Comtrade/DeepL/eBay 的实现边界、GERestaurant/USAGE 保守许可、GDELT `34/730=4.7%` 覆盖、Amazon 整片重下、失效路径与来源时效口径；`.gitignore` 补齐运营/轮次 pending 草稿。临时复现确认 `capture_zhihu_snapshot.py` 在治理字段写入后未重算 `content_sha256`，生成快照无法加载，已列为 P1 阻塞，修复前禁止 `--overwrite`。本轮 `check.sh` 八道全绿（Ruff、mypy strict 27 文件、**451 测试**、Schema、演示/fixtures、9 来源结构/时间/质量）；`check_web.sh` **118/118 SSR**；Vitest **48/48**；E2E 首次默认 8 worker 有 1 项超时，单项与完整串行复跑均 **10/10**，远端同 HEAD CI `api` / `web` 均 success。42 个 Markdown 文件相对链接与标题锚点零断链；真实案例 readiness 仍 `blocked`，`--require-ready` 返回 1。
 
 ---
 
 ## 一、一句话现状
 
-**证据方法链已贯通，真实德国消费者闭环仍未完成**：L3 监管语境（Safety Gate 519 条）+ L3 贸易语境（Comext HS4202 中国→德国，2025 年 9.50 亿欧元）+ L2 中文侧（真实采集片段快照 + 双语检索式）+ 按卖点假设独立判定 + 跨来源待验证问题 + 立场基线**双域评测**（餐厅 0.610 / 商品域 MARC 0.580）。授权 L1 的规则票已按卖点术语选择相关从句，未命中时回退整条并强制复核；该卖点级规则尚未独立评测。德国 L1 仍为零样本；Amazon.de 公开评论候选因使用条件禁止未经书面许可的系统性提取、数据挖掘与商业再利用而否决，自动提取数据已删除。真实案例 readiness CLI/API 已上线并返回 `snapshot_sha256` 与 `rounds_archive_sha256`，支持用活跃 `claim_id` 集合审计自定义-only 案例，人工复核仅认可 `manual + review_required=false + 非空说明`，规则低优先级与 LLM 不得绕过；当前实测 `blocked`。自检 **451 项后端测试、48 项前端单元测试、118/118 SSR 断言、10/10 Chromium E2E、9 来源合规全绿**。**剩余阻塞：取得品牌授权评论或 Amazon 书面许可、完成复核与样本门禁、执行运营试用**。
+**证据方法链已贯通，真实德国消费者闭环仍未完成**：L3 监管语境（Safety Gate 519 条）+ L3 贸易语境（Comext HS4202 中国→德国，2025 年 9.50 亿欧元）+ L2 中文侧（真实采集片段快照 + 双语检索式）+ 按卖点假设独立判定 + 跨来源待验证问题 + 立场基线**双域评测**（餐厅 0.610 / 商品域 MARC 0.580）。授权 L1 的规则票已按卖点术语选择相关从句，未命中时回退整条并强制复核；该卖点级规则尚未独立评测。德国 L1 仍为零样本；Amazon.de 公开评论候选因使用条件禁止未经书面许可的系统性提取、数据挖掘与商业再利用而否决，自动提取数据已删除。真实案例 readiness CLI/API 已上线并返回 `snapshot_sha256` 与 `rounds_archive_sha256`，支持用活跃 `claim_id` 集合审计自定义-only 案例；授权证据 SHA-256、复核人与有效复核日期必须齐全，且只证明本地声明已复核，不独立验证授权真实性；人工复核仅认可 `manual + review_required=false + 非空说明`，规则低优先级与 LLM 不得绕过；当前实测 `blocked`。自检 **451 项后端测试、48 项前端单元测试、118/118 SSR 断言、10/10 Chromium E2E、9 来源合规全绿**。**剩余阻塞：取得品牌授权评论或 Amazon 书面许可、完成复核与样本门禁、执行运营试用**。
 
 ## 二、当前阶段
 
@@ -29,8 +31,8 @@
 | 自检 | `bash scripts/check.sh` 八道全绿：ruff + mypy strict（27 文件）+ **451 测试** + Schema 契约指纹 + 演示/fixtures 复现 + 结构校验（**9 来源**）+ 时间覆盖 + 质量；前端 `check_web.sh` 通过 vue-tsc、生产构建与 **118 断言**；Vitest **48 项**、Playwright Chromium E2E **10 项** |
 | 数据区 | `data/sources/` **9 来源**：记录/评论级 **42,273** 行（主表口径 66,332；全部 CSV 行 67,565）；`data/snapshots/zhihu/` 含真实知乎快照；`data/snapshots/l1/` 当前不存在 |
 | 注册表 | **18 项**（第五轮新增 eu_comext），marc / usage_bielefeld / eu_comext note 已回填实测结论 |
-| 开发环境 | 后端 8000 + 前端 3000 联调环境可用；知乎 capture 脚本已备（--dry-run 实测） |
-| 版本控制 | **GitHub public 仓库已就绪**：<https://github.com/SilverBullet-Yu/crosspilot>；`main` 已推送并与 `origin/main` 同步，最新 CI `api` / `web` 均 success。MARC 零跟踪且历史无残留；本仓库配置 `http.version=HTTP/1.1` |
+| 开发环境 | 后端 8000 + 前端 3000 联调环境可用；知乎 capture 脚本 `--dry-run` 可用，正式捕获阻塞于 `content_sha256` 重算缺陷 |
+| 版本控制 | **GitHub public 仓库已就绪**：<https://github.com/SilverBullet-Yu/crosspilot>；本轮开发文档整理创建本地提交，**未执行远端推送**。MARC 零跟踪且历史无残留；本仓库配置 `http.version=HTTP/1.1` |
 | 提交窗口 | 12-05 10:00 开放，12-07 10:00 截止，逾期不可修改 |
 
 ## 二·补、原始 idea 对齐评估（2026-11-28）
@@ -228,7 +230,7 @@ hf-mirror.com → 官方 CDN 分片直下路径已打通（SHA-256 逐字节一�
 | ✅ P1-1 | 授权证据哈希＋复核元数据、旧状态轮次排除策略已实现 | 产品/后端/合规 | readiness 只确认本地声明已复核；旧轮次保留但不计入完成 |
 | ✅ P1-2 | LLM PII、知乎完整性/复洗、GERestaurant 保守许可已对齐 | 后端/数据/合规 | 71 项定向测试通过 |
 | P1-3 | 取得品牌授权评论导出或 Amazon 书面许可，再邀请 1 位德国站品牌运营完成试用 | 待指派（需数据提供方与运营） | 真实 L1 仍是外部阻塞；没有授权 L1 时不得声称真实案例完成 |
-| P1-4 | 申请知乎 Access Secret → live 首跑核验端点 → 重采 C/E 片段 | 待指派（需账号） | 先 dry-run；真实快照演示已不阻塞于此 |
+| P1-4 | 修复知乎捕获脚本治理字段后的 `content_sha256` 重算并补回归测试；再申请 Access Secret → live 首跑核验端点 → 重采 C/E 片段 | 开发 + 待指派（需账号） | 已临时复现生成快照无法加载；修复前只允许 `--dry-run`，禁止覆盖真实快照 |
 | P1-5 | LLM 立场抽取真实双域/卖点实测 | 待指派（需 LLM key） | 先完成 PII 边界，再导出 `LLM_API_BASE` / `LLM_API_KEY` / `LLM_MODEL`；对照 GERestaurant 0.610 / MARC 0.580 |
 | ✅ P2-1 | Python 哈希锁、Schema 门禁与 CI 公开数据校验已完成；Nuxt 4.7 评估后保持 4.6 | 工程负责人 | 451 项后端、118 项 SSR、48 项单元、10 项 E2E、fresh clone 数据门禁通过 |
 | ✅ P2-2 | 去重 1000 卡、归档 5 MiB、SSR 300 卡上限已实现 | 开发/文档 | 超限显式拒绝，不静默截断；全量测试通过 |
@@ -287,9 +289,10 @@ hf-mirror.com → 官方 CDN 分片直下路径已打通（SHA-256 逐字节一�
 |---|---|---|
 | **德国消费者一手反馈零样本（L1）** | **最高** | 品牌方提供德国站反馈导出（含站点、时间、样本量字段） |
 | 知乎 live 端点响应结构未核验（无凭据） | 中 | 申请 Access Secret 后 export → capture 脚本首跑核验；不符则修订 zhihu_client.py。无凭据报错路径已实测（exit 2 显式指引，不触网不耗额度）；**演示已不依赖此项**（真实快照已就位） |
+| 知乎捕获脚本快照哈希顺序错误 | 中 | `write_snapshot` 在添加治理字段后重算 `content_sha256`，并补“生成→加载”回归测试；修复前禁止正式覆盖快照 |
 | LLM Token 补贴细则不明 | 中 | 向官方确认；**开发层已就绪**（ADR-0004：适配器 + 评测 `--classifier llm` + 缓存），凭据到位即可双域实测，期间立场抽取用规则基线（已建） |
 | 知乎 API 实测额度 10 次/日 | 中 | 官方确认参赛额度；Demo 默认 snapshot（ADR-0002） |
-| GERestaurant 许可书面确认（上游无 LICENSE 文件） | 低 | 正式商用前向作者确认；CC-BY-4.0 依注册表既有登记 |
+| GERestaurant 许可书面确认（上游无 LICENSE 文件） | 低 | 正式商用前向作者确认；CC-BY-4.0 为推定依据，当前 `commercial_ok=false` |
 | GDELT 时间覆盖稀 | 中 | 改用官方 ngrams 数据集或细化窗格（非本阶段阻塞） |
 | Destatis 匿名取数被重定向 | 低 | 注册 GENESIS 账号（genesis.destatis.de） |
 | ~~HF 本机不可达~~ | 已解除 | hf-mirror→官方 CDN 路径（余限制：datasets-server 不代理） |
@@ -326,7 +329,7 @@ hf-mirror.com → 官方 CDN 分片直下路径已打通（SHA-256 逐字节一�
 
 | 文件 | 作用 |
 |---|---|
-| `README.md` | 环境、目录地图、协作约定 |
+| `README.md` | 产品简介、核心能力、真实性边界、快速使用、页面、文档与许可证 |
 | `docs/CONSTRAINTS.md` | **五条硬约束 + 赛事合规红线，改代码前必读** |
 | `docs/demo/演示说明.md` | **演示 Runbook 与合规自查清单，路演前必读** |
 | `docs/demo/validation_log.md` | 验证闭环留痕：假设→检索→判定→建议→决定→下一步 |
@@ -335,9 +338,9 @@ hf-mirror.com → 官方 CDN 分片直下路径已打通（SHA-256 逐字节一�
 | `data/snapshots/README.md` | 快照区合规状态与预跑替换步骤 |
 | `docs/adr/` | 设计决策；ADR-0002 快照模式、ADR-0003 数据区与中断恢复、ADR-0004 LLM 立场抽取适配层、ADR-0005 多领域方法组合与对齐契约（零训练） |
 | `docs/devlog/` | 创作真实性佐证，赛事核验用 |
-| `checklists/CrossPilot_接入数据与启用前操作清单.md` | 接入新数据源、从演示态切换到投入使用前的逐项核对 |
+| `docs/checklists/CrossPilot_接入数据与启用前操作清单.md` | 接入新数据源、从演示态切换到投入使用前的逐项核对 |
 | `docs/research/CrossPilot_证据调研清单_2026-11-18_回填版.md` | P0 取证现状（2026-11-18 快照，P0 结论仍成立） |
-| `requirements/data/CrossPilot_2.0_数据源与交付形式清单.md` | 数据源许可、优先级与交付规格 |
+| `docs/requirements/data/CrossPilot_2.0_数据源与交付形式清单.md` | 数据源许可、优先级与交付规格 |
 
 > 注：上表所列清单与调研文档均位于 `docs/` 内；§3.4 的取证材料位于 `docs/research/`。
 
@@ -376,4 +379,4 @@ export ZHIHU_ACCESS_SECRET=<secret>
 cd apps/web && npm run dev
 ```
 
-新增数据源时必须同时做三件事，缺一则 `check.sh` 红灯：在 `services/datasets.py:REGISTRY` 登记；产出四件套（README / 主表 / provenance / manifest）；覆盖不完整或存在截断时在 manifest 与 README 双向声明（基准语料用 `corpus_type: benchmark` + `time_coverage_applicable: false` 声明）。
+新增数据源时必须同时做三件事，缺一则 `check.sh` 红灯：在 `apps/api/src/crosspilot_api/services/datasets.py:REGISTRY` 登记并由适配器显式调用闸门；产出四件套（README / 主表 / provenance / manifest，raw 为本地可选复核件）；覆盖不完整或存在截断时在 manifest 与 README 双向声明（基准语料用 `corpus_type: benchmark` + `time_coverage_applicable: false` 声明）。

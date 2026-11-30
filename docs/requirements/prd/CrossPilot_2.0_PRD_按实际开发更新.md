@@ -1,7 +1,7 @@
 # CrossPilot 2.0 项目需求文档（PRD）
 
-> 版本：V2.4｜按当前代码实际情况修订
-> 核对日期：2026-11-28
+> 版本：V2.5｜按当前代码实际情况修订
+> 核对日期：2026-11-30
 > 核对范围：本仓库后端、前端、共享契约、数据区、自动化测试、演示文档和交接状态页
 > 文档性质：产品现状与边界说明；**不等于商业验收报告，也不把演示数据当作真实市场结论**
 
@@ -33,10 +33,12 @@ CrossPilot 2.0 当前是一个**面向黑客松演示与评估方法验证的可
 
 | 级别 | 含义 | 能否称为真实案例完成 |
 |---|---|---|
-| `blocked` | 缺少合规德国 L1、关键溯源字段或演示卡混入 | 否 |
+| `blocked` | 缺少合规德国 L1、关键溯源字段、演示卡混入，或授权证据 SHA-256／复核人／有效复核日期不完整 | 否 |
 | `exploratory` | 已有 L1，但未归属、待复核或任一卖点 `n<30` | 否，只能探索 |
 | `decision_ready` | **真实案例证据链完成**：数据、溯源、复核与样本门禁通过；冲突卖点若需同组双条件原型，仍须在运营试用阶段补齐 | 是，仅限样本内证据链；尚不能称为运营试用完成 |
 | `trial_complete` | 每条卖点至少一轮 `real` 场景已确认运营记录，引用真实 `review_id: source_url`，且绑定当前 L1 快照；冲突卖点另有完整同组双条件原型 | 真实案例与试用闭环完成，但仍不可外推总体市场效果 |
+
+授权复核采用“本地声明＋授权证据 SHA-256＋复核人＋复核日期”。readiness 只确认这些本地元数据齐全，**不代表独立验证授权真实性**；旧快照可以缺省读取，但在补齐复核元数据前保持 `blocked`。
 
 当前实测为 `blocked`，CLI/API 返回 `snapshot_sha256` 与 `rounds_archive_sha256` 绑定消费者证据及运营轮次版本；CLI `--claim-id`、API 重复 `claim_id` 与历史页输入可指定活跃卖点，自定义-only 案例不被未活跃内置三项阻塞。`--require-ready` 验收第一阶段“真实案例证据链完成”，`--require-trial-complete` 验收第二阶段“真实案例 + 运营试用闭环完成”。相关 L1 的人工复核必须同时满足 `classification_method=manual`、`review_required=false` 和非空 `classification_note`，规则低优先级与 LLM 不得绕过。冲突卖点的运营轮次必须 `status=conflicting`，并包含 version 2 的 `prototype`：同一 `groupId` / `participantCode` 下分别记录 `multi_compartment` 与 `open_space` 的装载、取物和麻烦点；旧版混合记录可读取，但不满足配对门禁。L1 快照损坏或归档哈希不匹配返回 HTTP 409。该门禁校验的是本地真实 L1 快照与归档轮次，不会把浏览器本地草稿、模拟评论或测试夹具计入完成。
 
@@ -241,7 +243,7 @@ CrossPilot 2.0 当前是一个**面向黑客松演示与评估方法验证的可
 | P0 | 认知差对照表 | **部分实现**：预置与本地自定义假设的证据分组已有；服务端动态企业项目持久化没有 |
 | P0 | 测试建议输出 | **部分实现**：已按当前假设与判定生成访谈、原型和两版文案草案；仍是规则模板，无实验回填 |
 | P1 | 反馈回填与更新 | **部分实现（本地轮次 + 文件归档）**：可追加观察、决定、理由和下一步；无服务端实验模型 |
-| P1 | 导出报告 | **未实现** |
+| P1 | 导出报告 | **部分实现**：案例证据包 JSON 已实现；PDF/Word/单页报告未实现 |
 | 不做 | 自动抓取全网评论、自动投放、法务认证、销量预测 | 仍为明确边界 |
 
 **结论：当前版本适合描述为“证据核验工作台 MVP”，不适合描述为“已完整实现原 PRD 的完整闭环”。**
@@ -372,10 +374,15 @@ CrossPilot 2.0 当前是一个**面向黑客松演示与评估方法验证的可
 - `questions`
 - `generated_at`
 - `decision`
+- `claim_decisions`
+- `l1_notice`
+- `l1_authorization_scope`
+- `l1_snapshot_sha256`
+- `comparisons`
 - `l2_cards`
 - `l2_notice`
 
-`decision` 包含：
+`decision` 与 `claim_decisions` 中的每条判定包含：
 
 - `state`
 - `gate_status`
@@ -388,6 +395,9 @@ CrossPilot 2.0 当前是一个**面向黑客松演示与评估方法验证的可
 - `dedup_clusters`
 - `dedup_duplicated`
 - `power_note`
+- `inference_note`
+
+`comparisons` 按卖点保存 L1/L2 的样本分布、完整出处和待核对问题；L2 不进入偏好判定。演示端点也会返回 `claim_decisions`，真实端点额外返回 L1 缺失提示、授权范围与快照哈希。
 
 ### 8.3 前端数据模式
 
@@ -568,7 +578,7 @@ n_l1 = 0
 | 场景 | 数据性质 | 输入 | 当前判定 | 展示重点 |
 |---|---|---|---|---|
 | `real` | 真实 L3 + 真实知乎 L2；德国 L1 为零 | Safety Gate + 知乎快照 | `insufficient / no_l1` | 证据不足、来源分层、下一步补证 |
-| `conflict` | 显式模拟德国评论 | 15 支持 + 15 反对 + 2 条重复摘录 + 1 条未归属无极性评论 | 商品级 `conflicting`，单卖点均 `insufficient` | 去重、区间重叠、正反并排、未归属保留 |
+| `conflict` | 显式模拟德国评论 | 15 支持 + 15 反对 + 2 条重复摘录 + 1 条未归属无极性评论 + 1 条不相关评论（共 34 张） | 商品级 `conflicting`，单卖点均 `insufficient` | 去重、区间重叠、正反并排、未归属与不相关保留 |
 | `limited` | 显式模拟德国评论 | 21 支持 + 9 反对 | 商品级 `supported`，单卖点均 `insufficient` | 30 条门禁、0.521 下界、有限支持解释 |
 
 ### 11.2 演示数据合规要求
@@ -887,17 +897,17 @@ n_l1 = 0
 
 | 主题 | 主要依据 |
 |---|---|
-| 应用入口与 API | `apps/api/src/crosspilot_api/main.py`、`routers/evidence.py` |
+| 应用入口与 API | `apps/api/src/crosspilot_api/main.py`、`apps/api/src/crosspilot_api/routers/evidence.py` |
 | 配置与运行模式 | `apps/api/src/crosspilot_api/config.py`、`apps/web/nuxt.config.ts` |
 | 证据模型与判定 | `apps/api/src/crosspilot_api/domain/evidence.py` |
-| 统计与去重 | `services/stats.py`、`services/evidence_dedup.py` |
-| 立场抽取与聚合 | `services/stance_baseline.py`、`stance_llm.py`、`stance_aggregate.py` |
-| 数据检索 | `services/safety_gate_retrieval.py`、`query_expansion.py` |
-| 知乎接入 | `services/zhihu_client.py`、`zhihu_snapshot.py` |
-| 数据许可闸门 | `services/datasets.py`、`docs/CONSTRAINTS.md` |
-| 前端页面 | `apps/web/app/pages/`、`components/`、`composables/useEvidence.ts` |
+| 统计与去重 | `apps/api/src/crosspilot_api/services/stats.py`、`apps/api/src/crosspilot_api/services/evidence_dedup.py` |
+| 立场抽取与聚合 | `apps/api/src/crosspilot_api/services/stance_baseline.py`、`apps/api/src/crosspilot_api/services/stance_llm.py`、`apps/api/src/crosspilot_api/services/stance_aggregate.py` |
+| 数据检索 | `apps/api/src/crosspilot_api/services/safety_gate_retrieval.py`、`apps/api/src/crosspilot_api/services/query_expansion.py` |
+| 知乎接入 | `apps/api/src/crosspilot_api/services/zhihu_client.py`、`apps/api/src/crosspilot_api/services/zhihu_snapshot.py` |
+| 数据许可闸门 | `apps/api/src/crosspilot_api/services/datasets.py`、`docs/CONSTRAINTS.md` |
+| 前端页面 | `apps/web/app/pages/`、`apps/web/app/components/`、`apps/web/app/composables/useEvidence.ts` |
 | 共享契约 | `packages/contracts/evidence-card.schema.json` |
-| 验证轮次与完成门禁 | `services/validation_round.py`、`services/case_readiness.py`、`scripts/import_validation_rounds.py`、`scripts/audit_case.py`、`routers/case.py` |
-| 演示与交接 | `docs/demo/演示说明.md`、`../../status/STATUS.md`、`data/sources/README.md` |
+| 验证轮次与完成门禁 | `apps/api/src/crosspilot_api/services/validation_round.py`、`apps/api/src/crosspilot_api/services/case_readiness.py`、`scripts/import_validation_rounds.py`、`scripts/audit_case.py`、`apps/api/src/crosspilot_api/routers/case.py` |
+| 演示与交接 | `docs/demo/演示说明.md`、`docs/status/STATUS.md`、`data/sources/README.md` |
 | 架构决策 | `docs/adr/0002`—`0005` |
-| 本次验证 | `bash scripts/check.sh`、`bash scripts/check_web.sh`、`scripts/audit_case.py`，核对日期 2026-11-28 |
+| 本次验证 | `bash scripts/check.sh`、`bash scripts/check_web.sh`、`scripts/audit_case.py`，核对日期 2026-11-30 |

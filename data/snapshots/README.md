@@ -28,9 +28,9 @@ data/snapshots/
 | `raw_payload_ref` | 脱敏原始响应的路径 + SHA-256；无原件时须 `status: "missing"` 并说明原因与补救方式 |
 | `excluded_cards` | 被排除片段的 ContentID 与原因，使"快照≠完整采集结果"可审计 |
 | `completeness` | 检索次数、返回数、相关片段数、收录/排除数；引用样本量以 `cards_kept` 为准 |
+| `content_sha256` | 除自身外的规范化快照内容哈希；加载时强制校验，防止治理字段或卡片被静默篡改 |
 
-`capture_zhihu_snapshot.py` 现会把脱敏后的原始响应落盘到
-`data/snapshots/zhihu/raw/{查询词}_{captured_at}.json` 并自动登记上述字段。
+**当前捕获脚本阻塞（2026-11-30 复现）**：`capture_zhihu_snapshot.py` 先调用 `build_snapshot_document` 计算 `content_sha256`，随后再写入 `captured_at` / `freshness_note` / `raw_payload_ref` / `completeness` / `excluded_cards`，但没有重算哈希。临时文件写入后由 `_load_document` 校验会报“快照 content_sha256 完整性校验失败”。修复并补回归测试前，禁止用 `--overwrite` 覆盖真实快照。脚本设计上仍会把脱敏原始响应写到 `data/snapshots/zhihu/raw/{查询词}_{captured_at}.json` 并登记相对路径与 SHA-256；该目录默认不入公开仓库。
 脱敏规则：剔除作者昵称/头像/认证与精选评论，`ContentText` 按 300 字符截断，
 保留 `Title`/`ContentID`/`Url`/`EditTime`/统计数以便逐字复核。
 
@@ -45,7 +45,7 @@ data/snapshots/
   「问题来源」，不得作为德国消费者证据。
 - **该快照无原始 API 响应**（`raw_payload_ref.status="missing"`）：2026-11-18 采集时
   未保存原始 JSON，且历史响应不可重放，故不可逐字复核；卡片字段的权威版本是
-  `source_url` 对应的知乎页面。后续采集由 capture 脚本自动落盘脱敏原件。
+  `source_url` 对应的知乎页面。后续采集仍计划由 capture 脚本自动落盘脱敏原件，但必须先修复上述哈希阻塞。
 - 链接为 API 原样返回；2026-11-21 匿名 curl 实测 403/超时为知乎反爬，浏览器可正常打开。
 - 演示撰写的样例已迁至 `apps/api/tests/fixtures/zhihu/旅行收纳包.json`（测试专用，
   全部 `is_demo_data=true`），加载器强制同一快照文件内演示/真实标识一致、不混排。
@@ -67,18 +67,18 @@ data/snapshots/
 
 ## 需要更新快照时
 
-**用捕获脚本以真实凭据预跑**（覆盖上面的真实快照或新增其他查询词）：
+**先修复捕获脚本的 `content_sha256` 重算顺序并补回归测试，再以真实凭据预跑。** 当前可以使用 `--dry-run` 核对请求与落盘路径，但不得执行会覆盖真实快照的正式捕获：
 
 ```bash
 # 1. 导出凭据（developer.zhihu.com 个人中心获取 Access Secret）
 export ZHIHU_ACCESS_SECRET="<你的 Access Secret>"
 
-# 2. 预跑（可先 --dry-run 查看将执行的请求与落盘路径，不调用 API 不写文件）
-python scripts/capture_zhihu_snapshot.py            # 默认检索「旅行收纳包」
-python scripts/capture_zhihu_snapshot.py --dry-run  # 试运行
+# 2. 预跑（零 API 调用、零写文件）
+python scripts/capture_zhihu_snapshot.py --dry-run
 
-# 3. 校验落盘快照可被加载
-#    （服务以 snapshot 模式启动后 GET /api/evidence?query=旅行收纳包 应返回 l2_cards）
+# 3. 修复后正式捕获，并校验落盘快照可被加载
+# python scripts/capture_zhihu_snapshot.py
+# 服务以 snapshot 模式启动后 GET /api/evidence?query=旅行收纳包 应返回 l2_cards
 ```
 
 注意：
@@ -90,5 +90,5 @@ python scripts/capture_zhihu_snapshot.py --dry-run  # 试运行
   **不建全文库**；适配器已硬实现摘录截断、作者匿名化与 PII 剔除。
 - 快照有时效性：路演中必须主动说明数据截止时间（即快照 `captured_at`，**不是**
   `generated_at_utc`——后者只是转录文件的生成时间），优于被评委问出（ADR-0002 后果节）。
-- 每次捕获会在 `zhihu/raw/` 落盘脱敏原始响应并登记 SHA-256；该目录内容属原始
+- 修复后每次捕获会在 `zhihu/raw/` 落盘脱敏原始响应并登记 SHA-256；该目录内容属原始
   响应，受 `data/sources/*/raw/` 同类治理口径约束，公开仓库只保留脱敏衍生件。

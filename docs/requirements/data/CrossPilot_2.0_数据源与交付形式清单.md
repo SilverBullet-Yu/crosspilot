@@ -69,9 +69,9 @@
 
 | 来源 | 层级 | 许可 | 费用 / 限额 | 规模与覆盖 | 接入要点 |
 |---|---|---|---|---|---|
-| **Amazon Reviews 2023**<br>McAuley Lab, UCSD | L1 | Apache 2.0 | 免费，无需申请 | 5.71 亿条，33 品类，1996-05~2023-09，英文 | 评论侧 `rating`/`text`/`helpful_vote`/`verified_purchase`；商品侧 `features`/`description`/`price` |
+| **Amazon Reviews 2023**<br>McAuley Lab, UCSD | L1 | Apache 2.0 | 免费，无需申请 | 5.71 亿条，34 品类，1996-05~2023-09，英文 | 评论侧 `rating`/`text`/`helpful_vote`/`verified_purchase`；商品侧 `features`/`description`/`price` |
 | **Eurostat** | L3 | 开放 | 免费，免注册 | EU 27 国，年度 ICT 调查 | REST / SDMX 3.0 / JSON-stat；端点 `ec.europa.eu/eurostat/api/dissemination`；集 `isoc_ec_ib20`、`isoc_ec_ibuy`、`tgs00052` |
-| **Destatis GENESIS-Online** | L3 | DL-DE-BY 2.0 | 免费，免注册 | 德国官方统计 | RESTful/JSON；WADL `www-genesis.destatis.de/genesisWS/rest/2020/application.wadl`；区域级换域名 `regionalstatistik.de` |
+| **Destatis GENESIS-Online** | L3 | DL-DE-BY 2.0 | 免费，需注册 | 德国官方统计 | RESTful/JSON；当前域名为 `genesis.destatis.de`；匿名 `GAST` 会被重定向到注册页 |
 | **OPUS ParaCrawl** | 辅助 | CC0-1.0 | 免费 | 42 语种 / 43 双语对，含中德英 | `pip install opustools` |
 | **知乎开放平台** | L2 | — | 实测 10 次/日 | 站内搜索、全网搜索、热榜、直答 | `developer.zhihu.com` → 个人中心 → Access Secret |
 
@@ -88,7 +88,7 @@
 | 来源 | 内容 | 许可约束 | 项目用途 |
 |---|---|---|---|
 | **MARC** | 英/日/**德**/法/中/西六语，每语 20 万条，2015~2019，仅 verified purchase | 仅学术研究；禁转售、再发布、商业研究及交付营利组织；HF 版本已 defunct | Demo 期多语种验证 |
-| **USAGE**（Bielefeld） | 622 英 + 611 德条，含 aspect 与主观短语人工标注 | 作者声明免费供社区使用 | 立场抽取评测基准，对应 7.3「证据正确率」 |
+| **USAGE**（Bielefeld） | 622 英 + 611 德条，含 aspect 与主观短语人工标注 | ODC-By 1.0；项目暂按 `community-free`／不可商用保守执行，公开件不含评论原文 | 立场抽取评测基准，对应 7.3「证据正确率」 |
 
 ### 1.3 有条件
 
@@ -109,7 +109,7 @@
 |---|---|---|---|---|---|
 | **EU Safety Gate（RAPEX）** | 周报 XML 列表 + `POST ec.europa.eu/safety-gate-alerts/public/api/search`；详情 `GET /public/api/notification/{id}` | 免费、无 key、无 cookie | 周报 XML 分发在 data.europa.eu 标注 CC0 1.0 | 2005 年至今非食品消费品警报；含 `category` `brand` `barcodes` `riskTypes` `hazardDescription` `measures` `notifyingCountry` `countryOfOrigin` | 德国侧唯一**免授权**的官方一手信号：监管机构对具体商品的缺陷判定，可与企业卖点直接对照 |
 | **GDELT DOC 2.0** | `api.gdeltproject.org/api/v2/doc/doc`，JSON/JSONP | 免费无 key；约 1 req/5s，单查询 ≤250 条 | 官方声明可无限制用于学术、商业、政府用途，须署名 | 滚动 3 个月，65 语种机器翻译；返回 `title` `url` `domain` `language` `sourceCountry` `seenDate` `tone` | 补德语媒体语境与 tone 时间线；**只返回元数据与链接，不含正文**，天然规避全文库问题 |
-| **GERestaurant** | GitHub 仓库下载（HF 不可达，走同期 fork 快照） | 免费 | CC BY 4.0 | 3,078 条德语评论，含隐式/显式 aspect、aspect 类别、极性人工标注 | 德语立场抽取评测基准，**许可可商用**，不受 MARC 的硬约束 2 与 USAGE 的社区限定约束 |
+| **GERestaurant** | GitHub 仓库下载（HF 不可达，走同期 fork 快照） | 免费 | CC-BY-4.0 为推定依据；上游 LICENSE 待确认，当前 `commercial_ok=false` | 3,078 条德语评论，含隐式/显式 aspect、aspect 类别、极性人工标注 | 德语立场抽取评测基准；正式商用前须向作者确认，不按可商用口径放行 |
 | **DeepL API Free** | `api-free.deepl.com/v2/translate`、`/v2/document` | 50 万字符/月，免信用卡 | Free 档**不提供 DPA**，文本可能被用于改进服务 | ~36 语种，支持 DOCX/PDF/PPTX | 德↔中↔英卖点对照与术语统一。**新增硬约束 5：禁止向 Free 档传入任何含个人数据的文本** |
 | **OpenAlex** | `api.openalex.org`，REST GET | 无 key 可用；免费 key 额度 ×10；硬上限 100 req/s，`per_page` ≤100，基础分页 ≤10,000 条（超出用 cursor） | 开放 | 学术元数据；注意 2026-02 起 `mailto` polite pool 已被 API key 取代，`mailto` 参数被忽略 | 跨境认知差、ABSA 方法论的 L3 学术引用来源 |
 | **eBay Browse API** | `api.ebay.com`，REST + OAuth client_credentials | 5,000 次/日/AppKey，单次返回 ≤200 条 | 开发者计划免费；Buy API 需额外 license，eBay 可对 keyset 限权 | 德国站（`EBAY_DE`）在售商品：标题、价格、币种、状态、卖家评分、配送、品类、上架时间 | **唯一能补 Amazon 2023-09 时效缺口的免费官方接口**；注意配额按 AppKey+API 名计，不按站点拆分 |
@@ -258,6 +258,6 @@
 | 15 | 系统规则写死：L2/L3 不得单独支撑偏好结论 | 合规 | ☑ 领域规则与回归测试已实现 |
 | 16 | 文档写死：MARC 非商业边界 | 合规 | ☑ CONSTRAINTS、注册表与许可说明已实现 |
 | 17 | 代码写死：eBay 返回只进企业假设栏，不进消费者证据侧 | 合规 | ☑ `assert_demand_side` 与测试已实现 |
-| 18 | 代码写死：DeepL Free 档调用前做个人数据检查 | 合规 | ☑ 配置闸门与测试已实现 |
+| 18 | 代码写死：DeepL Free 档调用前做个人数据检查 | 合规 | ☐ 仅 REGISTRY 凭据闸门与测试已实现；调用适配器与 PII 检查尚未实现 |
 | 19 | 作品说明附数据来源与许可表（含 6 项扩展源） | 交付 | ☑ `data/sources/README.md` 与 `data/licenses/README.md` |
 | 20 | 路演脚本加入分屏对比一屏 | 交付 | ☑ `docs/demo/录屏脚本.md` |
