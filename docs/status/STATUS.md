@@ -32,6 +32,8 @@
 
 ---
 
+**最新更新：2026-12-01（剩余风险处置）**：`data/test/` 已核对为可追踪的脱敏离线 UI 回归样本与验收清单（JSON/CSV 各 8 条，README 明确美国样本不得冒充德国 L1、不得直接导入德国快照），已加入 Git 暂存区，未加入 `.gitignore`，未提交或推送。`ruff.toml` 与 `docs/development.md` 已补充维护约束：升级 Ruff 后必须人工审查新增规则、同步规则清单并通过本地与 CI 门禁；不改 `apps/api/requirements.lock`，本机版本变化不入库。JSON/CSV 对齐检查、`ruff check --config ruff.toml apps/api scripts data/sources/_scripts` 与 `pytest apps/api -q` 均通过（454 passed）；pytest 仍有既有 Starlette 弃用警告。
+
 ## 一、一句话现状
 
 **证据方法链已贯通，真实德国消费者闭环仍未完成**：L3 监管语境（Safety Gate 519 条）+ L3 贸易语境（Comext HS4202 中国→德国，2025 年 9.50 亿欧元）+ L2 中文侧（真实采集片段快照 + 双语检索式）+ 按卖点假设独立判定 + 跨来源待验证问题 + 立场基线**双域评测**（餐厅 0.610 / 商品域 MARC 0.580）。授权 L1 的规则票已按卖点术语选择相关从句，未命中时回退整条并强制复核；该卖点级规则尚未独立评测。德国 L1 仍为零样本；Amazon.de 公开评论候选因使用条件禁止未经书面许可的系统性提取、数据挖掘与商业再利用而否决，自动提取数据已删除。真实案例 readiness CLI/API 已上线并返回 `snapshot_sha256` 与 `rounds_archive_sha256`，支持用活跃 `claim_id` 集合审计自定义-only 案例；授权证据 SHA-256、复核人与有效复核日期必须齐全，且只证明本地声明已复核，不独立验证授权真实性；人工复核仅认可 `manual + review_required=false + 非空说明`，规则低优先级与 LLM 不得绕过；当前实测 `blocked`。自检 **454 项后端测试、48 项前端单元测试、118/118 SSR 断言、10/10 Chromium E2E、11 来源合规全绿**。**剩余阻塞：取得品牌授权评论或 Amazon 书面许可、完成复核与样本门禁、执行运营试用**。

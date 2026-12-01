@@ -3,6 +3,8 @@
 # 背景：此前 apps/api 使用自定义 E/F/I/UP/B，scripts 与 data/sources/_scripts
 # 落到 Ruff 默认规则集，仓库内部与本机/CI 之间存在两套口径。
 # 本文件取两套规则的并集，并以显式规则代码固化，避免随 Ruff 版本漂移。
+# 维护约束：升级 Ruff 后不会自动吸收新增规则；必须在同一变更中审查新规则、更新本清单，
+# 并通过 scripts/check.sh 与 CI 后再接受升级。不得用改回规则前缀来绕过该审查。
 # apps/api/pyproject.toml 不再单独声明 [tool.ruff]，全部回落到本文件。
 
 line-length = 100

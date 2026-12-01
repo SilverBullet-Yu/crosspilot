@@ -26,7 +26,7 @@ npm run test:e2e
 - Vitest：48/48；Playwright Chromium E2E：10/10。2026-11-30 本机默认 8 worker 曾出现一次 15 秒检索超时，单项与完整 `--workers=1` 复跑均 10/10；远端 CI 默认并行 10/10。本地复跑可用 `npm run test:e2e -- --workers=1`，CI 仍按默认配置门禁。
 - Lighthouse 桌面快照：可访问性、最佳实践、SEO、代理可访问性树均为 100。
 - CI 使用 `python -m ruff` 并输出 GitHub 注解；带 shebang 的 Python CLI 脚本必须在 Git 中保留可执行模式，否则 Linux Ruff `EXE001` 会失败。
-- Ruff 配置统一由仓库根 `ruff.toml` 提供，是全仓库唯一来源（显式列出 440 条规则代码，line-length 100、target py312）；`apps/api/pyproject.toml` 不再单独声明 `[tool.ruff]`。CI 与 `scripts/check.sh` 均显式 `--config ruff.toml`，本机与 CI 使用同一份配置、同一 Ruff 版本（`apps/api/requirements.lock` 锁定 0.17.6）。`scripts/**` 与 `data/sources/_scripts/**` 对 E402（先 `sys.path` 注入再导入）与 E501（长 SQL/字面量）显式豁免，核对依据见 `docs/reports/CrossPilot_2.0_Ruff配置统一与改动核对清单.md`。
+- Ruff 配置统一由仓库根 `ruff.toml` 提供，是全仓库唯一来源（显式列出 440 条规则代码，line-length 100、target py312）；`apps/api/pyproject.toml` 不再单独声明 `[tool.ruff]`。CI 与 `scripts/check.sh` 均显式 `--config ruff.toml`，本机与 CI 使用同一份配置、同一 Ruff 版本（`apps/api/requirements.lock` 锁定 0.17.6）。`scripts/**` 与 `data/sources/_scripts/**` 对 E402（先 `sys.path` 注入再导入）与 E501（长 SQL/字面量）显式豁免，核对依据见 `docs/reports/CrossPilot_2.0_Ruff配置统一与改动核对清单.md`。升级 Ruff 时必须人工审查新增规则并同步更新 `ruff.toml` 与核对清单；显式规则集是防漂移门槛，不是自动覆盖新规则的机制。
 - 2026-12-01 数据/代码提交 `57c8b0c` 已推送；修复提交 `52f042a` 消除了新增脚本的 `EXE001`，该提交 CI `api` / `web` 均 success。真实案例 readiness 仍为 `blocked`。
 
 ## Git 远端与 CI 查询
