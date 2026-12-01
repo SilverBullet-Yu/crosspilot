@@ -26,7 +26,8 @@
 
 **美洲/东南亚路线复检（2026-11-30）**：美洲方面，美国 Amazon Reviews 2023（Apache-2.0）仍是首选；巴西 Olist 数据集为 CC BY-NC-SA 4.0，含 2016–2018 真实匿名订单、`review_id`、评论时间与商品表，可自动下载用于非商业案例，但评论是订单级、一个订单可能多商品，且无公开评论永久链接，需按数据集引用并履行署名/相同方式共享。墨西哥、阿根廷、智利未核到同时满足开放许可、商品归属、日期和原始出处的公开评论集；Mercado Libre 官方 API 需开发者/OAuth 授权，第三方抓取件不算开放数据。东南亚方面，Lazada/Shopee 官方开放平台需开发者账号、应用审核和 API 凭据，不等同于无需授权；公开 GitHub/Kaggle 评论集多存在许可不明、缺原始链接或仅情感标签的问题。已核到的印尼时尚评论集仅 2,000 条，含 `review_id`/日期/商品名，但许可与来源未确认，不作为正式 L1。结论：绝对无需账号/授权时，优先美国 Amazon Reviews 2023；能接受非商业 ShareAlike 时，可增加巴西 Olist；东南亚暂无可直接复用路线。
 
-**最新更新：2026-11-30（美国/巴西公开数据获取与入库）**：新增 `amazon_us_travel` 与 `olist_brazil` 两个 L1 数据源。美国从 Amazon Reviews 2023 的 Amazon_Fashion 完整 raw（约 2.5GB）中按商品元数据关键词与排除词筛出 **2,550 条评论 / 774 商品**，覆盖 2021-01 至 2023-08，时间密度 81.8%；巴西 Olist Version 2 全量 9 个 CSV 落盘，评论主表 **98,410 行**、评论—商品映射 **101,388 行**，实际评论日期 2016-10 至 2018-08。两国均已完成 provenance、manifest、README、PII 清洗与 raw 哈希校验，并登记 REGISTRY；Olist 按 CC BY-NC-SA 4.0 非商业/署名/相同方式共享执行。`check.sh` 八道全绿（Ruff、mypy strict 27 文件、**454 测试**、Schema、演示/fixtures、**11 来源**结构/时间/质量）。两国数据均未接入德国证据 API，真实德国 L1 仍为零样本。数据/代码提交 `57c8b0c` 已推送；首次 CI 的 `api` job 因新增脚本缺少可执行位触发 `EXE001`，已在本提交修正，最终 CI 以 GitHub Actions 为准。L3 深度安全审查 0 findings。
+**最新更新：2026-11-30（美国/巴西公开数据获取与入库）**：新增 `amazon_us_travel` 与 `olist_brazil` 两个 L1 数据源。美国从 Amazon Reviews 2023 的 Amazon_Fashion 完整 raw（约 2.5GB）中按商品元数据关键词与排除词筛出 **2,550 条评论 / 774 商品**，覆盖 2021-01 至 2023-08，时间密度 81.8%；巴西 Olist Version 2 全量 9 个 CSV 落盘，评论主表 **98,410 行**、评论—商品映射 **101,388 行**，实际评论日期 2016-10 至 2018-08。两国均已完成 provenance、manifest、README、PII 清洗与 raw 哈希校验，并登记 REGISTRY；Olist 按 CC BY-NC-SA 4.0 非商业/署名/相同方式共享执行。`check.sh` 八道全绿（Ruff、mypy strict 27 文件、**454 测试**、Schema、演示/fixtures、**11 来源**结构/时间/质量）。两国数据均未接入德国证据 API，真实德国 L1 仍为零样本。数据/代码提交 `57c8b0c` 已推送；首次 CI 的 `api` job 因新增脚本缺少可执行位触发 `EXE001`，已在提交 `52f042a` 修正，该提交 CI `api` / `web` 均 success（2026-12-01 确认）。L3 深度安全审查 0 findings。
+**最新更新：2026-12-01（Git 同步收口与剩余风险处置）**：确认修复提交 `52f042a`（把 `fetch_amazon_us_travel.py` / `fetch_olist.py` 的 Git 模式改为 `100755`，消除 Linux Ruff `EXE001`）已推送至 `main`，其 GitHub Actions `api` / `web` 两个 job 全部步骤通过。直连 GitHub 存在连接重置与 schannel 中断，已在仓库级 `.git/config` 固化 `http.proxy` / `https.proxy`（`http://127.0.0.1:7897`）、`http.sslBackend=openssl`、`http.version=HTTP/1.1`、`http.postBuffer`，普通 `git fetch` / `git push` 可直接使用（改动前备份于 `.git/config.bak-2026-12-01`，不入库；全局 `~/.gitconfig` 未改）。新增 `scripts/git_sync.py`（代理端口自动探测与 fetch/pull/push 封装，支持 `--proxy-port` / `--direct` / `--print`）与 `scripts/ci_status.py`（只读 GitHub API 查询 CI 结论，替代本机缺失的 `gh` CLI，最新运行失败时返回退出码 1）；两脚本在 Ruff 默认与严格两套配置下零告警，实跑通过。原先待定的 CI 结论共 7 处已落定为具体提交号与 success 结论。真实德国 L1、人工复核/样本门禁、真人运营试用与 LLM 真实评测仍未完成，readiness 保持 `blocked`。
 
 ---
 
@@ -44,7 +45,7 @@
 | 数据区 | `data/sources/` **11 来源**：记录/评论级 **143,233** 行（主表口径 167,292；全部 CSV 行 269,913）；`data/snapshots/zhihu/` 含真实知乎快照；`data/snapshots/l1/` 当前不存在 |
 | 注册表 | **20 项**（2026-11-30 新增 amazon_us_travel / olist_brazil），marc / usage_bielefeld / eu_comext note 已回填实测结论 |
 | 开发环境 | 后端 8000 + 前端 3000 联调环境可用；知乎 capture 脚本哈希缺陷已修复并补生成→加载回归，live 首跑仍待 Access Secret 与端点核验 |
-| 版本控制 | **GitHub public 仓库已就绪**：<https://github.com/SilverBullet-Yu/crosspilot>；数据/代码提交 `57c8b0c` 已推送，新增脚本 `EXE001` 已在本提交修复，最终 CI 以 GitHub Actions 为准。MARC 零跟踪且历史无残留；本仓库配置 `http.version=HTTP/1.1` |
+| 版本控制 | **GitHub public 仓库已就绪**：<https://github.com/SilverBullet-Yu/crosspilot>；数据/代码提交 `57c8b0c` 与修复提交 `52f042a` 均已推送，后者 CI `api` / `web` 均 success。本仓库 `.git/config` 已固化代理与 SSL 参数（`http.proxy`/`https.proxy`=`http://127.0.0.1:7897`、`http.sslBackend=openssl`、`http.version=HTTP/1.1`、`http.postBuffer`），并提供 `scripts/git_sync.py`（代理自动探测与远端操作封装）与 `scripts/ci_status.py`（只读 CI 查询，替代本机缺失的 `gh` CLI）。MARC 零跟踪且历史无残留 |
 | 提交窗口 | 12-05 10:00 开放，12-07 10:00 截止，逾期不可修改 |
 
 ## 二·补、原始 idea 对齐评估（2026-11-28）
@@ -250,7 +251,7 @@ hf-mirror.com → 官方 CDN 分片直下路径已打通（SHA-256 逐字节一�
 | ✅ P2-2 | 去重 1000 卡、归档 5 MiB、SSR 300 卡上限已实现 | 开发/文档 | 超限显式拒绝，不静默截断；全量测试通过 |
 | P2-3 | 注册 Destatis / Comtrade / OpenAlex / eBay / DeepL key，并向知乎确认参赛配额与 Token 补贴 | 待指派（需账号） | 均属外部凭据；eBay 只进企业假设栏，不进入消费者证据 |
 | 暂缓 | 录制演示视频 | 暂缓 | 按 2026-11-21 指示不录屏；提交窗口前再决定恢复，恢复时重跑双自检 |
-| 已完成 | GitHub public 仓库与 main 推送 | — | 数据/代码提交 `57c8b0c` 已推送；首次 CI 的新增脚本 `EXE001` 已修复，最终 CI 以 GitHub Actions 为准 |
+| 已完成 | GitHub public 仓库与 main 推送 | — | 数据/代码提交 `57c8b0c` 与修复提交 `52f042a` 均已推送；首次 CI 的新增脚本 `EXE001` 已修复，该提交 CI `api` / `web` 均 success（2026-12-01 确认） |
 
 **外部待办处置审计（2026-11-29，历史记录；当前优先级见上表）**：
 

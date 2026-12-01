@@ -55,7 +55,7 @@ CrossPilot 2.0 当前是一个**面向黑客松演示与评估方法验证的可
 | 前端单元与浏览器测试 | Vitest **48/48**；Playwright Chromium E2E **10/10**，覆盖元数据、可访问名称、夜间对比度、场景切换、持久化、导出、特殊字符检索与移动端溢出 |
 | 浏览器可访问性 | 桌面快照 Lighthouse 可访问性、最佳实践、SEO、代理可访问性树均为 **100** |
 | 真实案例门禁实测 | `audit_case.py --query "旅行收纳包" --json` 返回 **blocked**：尚无授权德国 L1 |
-| 仓库托管 | public 仓库 <https://github.com/SilverBullet-Yu/crosspilot>；数据/代码提交 `57c8b0c` 已推送，新增脚本 `EXE001` 已修复，最终 CI 以 GitHub Actions 为准 |
+| 仓库托管 | public 仓库 <https://github.com/SilverBullet-Yu/crosspilot>；数据/代码提交 `57c8b0c` 与修复提交 `52f042a` 均已推送，后者 CI `api` / `web` 均 success（2026-12-01 确认） |
 | 交接文档一致性 | 已同步：`../../status/STATUS.md` 与本 PRD 均为 **454** 测试、**118** 前端断言、**48** 单元测试、**10** E2E |
 
 ---
