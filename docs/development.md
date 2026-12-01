@@ -26,8 +26,13 @@ npm run test:e2e
 - Vitest：48/48；Playwright Chromium E2E：10/10。2026-11-30 本机默认 8 worker 曾出现一次 15 秒检索超时，单项与完整 `--workers=1` 复跑均 10/10；远端 CI 默认并行 10/10。本地复跑可用 `npm run test:e2e -- --workers=1`，CI 仍按默认配置门禁。
 - Lighthouse 桌面快照：可访问性、最佳实践、SEO、代理可访问性树均为 100。
 - CI 使用 `python -m ruff` 并输出 GitHub 注解；带 shebang 的 Python CLI 脚本必须在 Git 中保留可执行模式，否则 Linux Ruff `EXE001` 会失败。
-- 2026-12-01 数据/代码提交 `57c8b0c` 已推送；新增脚本 `EXE001` 已修复，最终 CI 以 GitHub Actions 为准。真实案例 readiness 仍为 `blocked`。
+- 2026-12-01 数据/代码提交 `57c8b0c` 已推送；修复提交 `52f042a` 消除了新增脚本的 `EXE001`，该提交 CI `api` / `web` 均 success。真实案例 readiness 仍为 `blocked`。
 
+## Git 远端与 CI 查询
+
+- 本机直连 GitHub 不稳定：直连会出现 `curl 28 Recv failure: Connection was reset`，push 走 schannel 可能报 `server closed abruptly`。仓库级 `.git/config` 已固定 `http.proxy=http://127.0.0.1:7897`、`https.proxy` 同值、`http.sslBackend=openssl`、`http.version=HTTP/1.1`、`http.postBuffer=524288000`，普通 `git fetch` / `git push` 可直接使用；改动前备份见 `.git/config.bak-2026-12-01`（不入库）。
+- 代理端口变化或需要直连时用脚本切换，不要手工拼参数：`python scripts/git_sync.py fetch|pull|push|status`，可选 `--proxy-port <端口>`、`--direct`、`--print`（只打印命令不执行）。脚本依次按显式参数、代理环境变量、常用端口探测。
+- 查 GitHub Actions 结论用 `python scripts/ci_status.py [--limit N] [--sha <短 SHA>]`，只读公开 API，无需安装 `gh`；最新一次运行失败时返回退出码 1，可直接用于脚本判断。
 ## 依赖与契约
 
 - Python 依赖由 `apps/api/requirements.lock` 固定版本与 SHA-256；bootstrap/CI 使用 `pip install --require-hashes` 安装并执行 `pip check`。
