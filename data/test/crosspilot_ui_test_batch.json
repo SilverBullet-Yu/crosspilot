@@ -1,0 +1,151 @@
+{
+  "schema_version": 1,
+  "dataset_id": "crosspilot-ui-test-batch-amazon-us-travel-20261201",
+  "purpose": "网站工作台流程测试；不是德国市场结论，也不是可直接启用的德国 L1 快照",
+  "source": {
+    "source_id": "amazon_us_travel",
+    "source_file": "data/sources/amazon_us_travel/amazon_us_travel_reviews_2021_2026.csv",
+    "market": "us",
+    "tier": "L1",
+    "license": "Apache-2.0",
+    "source_url_type": "product_page_not_review_permalink",
+    "coverage_note": "Amazon_Fashion 旅行相关关键词子集，覆盖不完整；源数据止于 2023-09"
+  },
+  "test_contract": {
+    "product": "旅行收纳包",
+    "claims": [
+      {
+        "claim_id": "capacity",
+        "text": "容量越大越好",
+        "expected_focus": "容量、空间、装载量"
+      },
+      {
+        "claim_id": "features",
+        "text": "隔层越多越好",
+        "expected_focus": "口袋、隔层、组织性、取物便利"
+      },
+      {
+        "claim_id": "price",
+        "text": "价格越便宜越有吸引力",
+        "expected_focus": "价格、性价比、价值感"
+      }
+    ],
+    "expected_stance_labels": "人工预标，仅用于回归对照；不是模型真值",
+    "edge_cases": [
+      "正向评论",
+      "负向评论",
+      "同一评论包含优点与缺点"
+    ]
+  },
+  "records": [
+    {
+      "review_id": "a7fec24141ae3c3b",
+      "claim_id": "capacity",
+      "relevance": "relevant",
+      "expected_stance": "support",
+      "excerpt": "I like it because it roomy enough for my needs.",
+      "source_url": "https://www.amazon.com/dp/B07ZZL3LHK",
+      "published_on": "2021-01-01",
+      "language": "en",
+      "market": "us",
+      "source_id": "amazon_us_travel",
+      "note": "空间满足需求，作为容量正向样本"
+    },
+    {
+      "review_id": "38718f141b121a47",
+      "claim_id": "features",
+      "relevance": "relevant",
+      "expected_stance": "conflict",
+      "excerpt": "Great size and pocket variety but the bag began to fall apart after about 6 weeks of use. Don’t Buy unless you plan on not using it.",
+      "source_url": "https://www.amazon.com/dp/B073FBTG4L",
+      "published_on": "2021-01-03",
+      "language": "en",
+      "market": "us",
+      "source_id": "amazon_us_travel",
+      "note": "口袋/尺寸正向与耐用性负向并存"
+    },
+    {
+      "review_id": "477fba46d2ba3a8c",
+      "claim_id": "features",
+      "relevance": "relevant",
+      "expected_stance": "support",
+      "excerpt": "Gave as a gift, my friend loves all the compartments and size",
+      "source_url": "https://www.amazon.com/dp/B07F17DPJ6",
+      "published_on": "2021-01-04",
+      "language": "en",
+      "market": "us",
+      "source_id": "amazon_us_travel",
+      "note": "隔层和尺寸正向样本"
+    },
+    {
+      "review_id": "da545912565688dc",
+      "claim_id": "features",
+      "relevance": "relevant",
+      "expected_stance": "support",
+      "excerpt": "I love the ... smaller compartments. Yes, it does a great job when handling wet towels and wet swim suits.",
+      "source_url": "https://www.amazon.com/dp/B075XM7BQQ",
+      "published_on": "2021-01-07",
+      "language": "en",
+      "market": "us",
+      "source_id": "amazon_us_travel",
+      "note": "小隔层和使用场景正向样本"
+    },
+    {
+      "review_id": "efcdf39c2e5cbfad",
+      "claim_id": "features",
+      "relevance": "relevant",
+      "expected_stance": "support",
+      "excerpt": "Perfect size and loads of pockets.",
+      "source_url": "https://www.amazon.com/dp/B087BBCHV3",
+      "published_on": "2021-01-07",
+      "language": "en",
+      "market": "us",
+      "source_id": "amazon_us_travel",
+      "note": "尺寸与口袋正向样本"
+    },
+    {
+      "review_id": "4b5fe4a77f9d4d6d",
+      "claim_id": "features",
+      "relevance": "relevant",
+      "expected_stance": "conflict",
+      "excerpt": "Pros: ... plenty of storage in all pockets ... Cons: on zipper is very difficult to use ... design flaw or just an issue with this particular item?",
+      "source_url": "https://www.amazon.com/dp/B08HYQKD8L",
+      "published_on": "2021-01-09",
+      "language": "en",
+      "market": "us",
+      "source_id": "amazon_us_travel",
+      "note": "收纳空间正向与拉链问题负向并存"
+    },
+    {
+      "review_id": "64b4d2e0113667d7",
+      "claim_id": "features",
+      "relevance": "relevant",
+      "expected_stance": "oppose",
+      "excerpt": "It also lacks decent organization ... only has two small pockets for organizing stuff.",
+      "source_url": "https://www.amazon.com/dp/B07LGDZ8TH",
+      "published_on": "2021-01-12",
+      "language": "en",
+      "market": "us",
+      "source_id": "amazon_us_travel",
+      "note": "组织性/口袋不足负向样本"
+    },
+    {
+      "review_id": "d1519c2a92d6293f",
+      "claim_id": "capacity",
+      "relevance": "relevant",
+      "expected_stance": "oppose",
+      "excerpt": "The bag is a lot smaller than I was hoping for ... Well made bag, but not what the listing showed.",
+      "source_url": "https://www.amazon.com/dp/B09TXPYLQF",
+      "published_on": "2021-01-17",
+      "language": "en",
+      "market": "us",
+      "source_id": "amazon_us_travel",
+      "note": "容量预期不符负向样本"
+    }
+  ],
+  "prohibited_as_import": [
+    "market=us cannot be used as German market L1 evidence",
+    "no authorization fields supplied",
+    "source_url points to product page rather than review permalink"
+  ]
+}

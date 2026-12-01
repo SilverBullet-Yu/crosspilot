@@ -21,6 +21,7 @@ test-results/
 playwright-report/
 
 # 数据：快照入库，原始大文件不入库
+# data/test/ 为可追踪的脱敏离线回归样本与验收清单，不加入忽略规则。
 data/snapshots/*.parquet
 
 # 授权德国 L1 默认仅本地保留；公开展示需另获 public_display 授权并人工复核
