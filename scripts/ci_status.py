@@ -14,11 +14,12 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import subprocess
 import urllib.error
 import urllib.request
 from typing import Any
 
-from git_sync import detect_proxy_port
+from git_sync import REPO_ROOT, detect_proxy_port
 
 DEFAULT_REPO = "SilverBullet-Yu/crosspilot"
 API_ROOT = "https://api.github.com"
@@ -41,6 +42,8 @@ def request_json(opener: urllib.request.OpenerDirector, url: str) -> dict[str, A
         "Accept": "application/vnd.github+json",
         "User-Agent": USER_AGENT,
         "X-GitHub-Api-Version": "2022-11-28",
+        "Cache-Control": "no-cache",
+        "Pragma": "no-cache",
     }
     if token:
         headers["Authorization"] = f"Bearer {token}"
@@ -71,6 +74,21 @@ def print_jobs(
         print(f"  job {job.get('name')}: {job.get('status')}/{job.get('conclusion')}")
 
 
+def resolve_sha(sha: str) -> str:
+    """把短 SHA 解析为完整 SHA；本地无法解析时原样返回。"""
+    completed = subprocess.run(
+        ["git", "-C", str(REPO_ROOT), "rev-parse", sha],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if completed.returncode == 0:
+        resolved = completed.stdout.strip()
+        if resolved:
+            return resolved
+    return sha
+
+
 def main(argv: list[str] | None = None) -> int:
     """入口：查询运行列表，按需展开 job 明细并给出退出码。"""
     parser = argparse.ArgumentParser(description="查询 GitHub Actions CI 状态")
@@ -81,6 +99,8 @@ def main(argv: list[str] | None = None) -> int:
 
     opener = build_opener(detect_proxy_port())
     url = f"{API_ROOT}/repos/{args.repo}/actions/runs?per_page={max(1, args.limit)}"
+    if args.sha:
+        url += f"&head_sha={resolve_sha(args.sha)}"
     try:
         payload = request_json(opener, url)
     except (urllib.error.URLError, TimeoutError, TypeError, ValueError) as error:
@@ -97,7 +117,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"提交 {args.sha} 的 job 明细:")
             print_jobs(opener, args.repo, int(run.get("id", 0)))
         if not matched:
-            print(f"最近 {len(runs)} 次运行中没有 {args.sha}")
+            print(f"没有找到提交 {args.sha} 对应的运行记录")
 
     if not runs:
         return 0
