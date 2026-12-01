@@ -24,12 +24,7 @@ packages = ["src/crosspilot_api"]
 pythonpath = ["src"]
 testpaths = ["tests"]
 
-[tool.ruff]
-line-length = 100
-target-version = "py312"
-
-[tool.ruff.lint]
-select = ["E", "F", "I", "UP", "B"]
+# Ruff 配置统一由仓库根 ruff.toml 提供，本文件不再单独声明 [tool.ruff]。
 
 [tool.mypy]
 python_version = "3.12"

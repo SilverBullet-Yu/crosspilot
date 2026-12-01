@@ -435,8 +435,8 @@ def review_triage(text: str, result: StanceResult) -> ReviewTriage:
             False,
             (
                 *scope_reasons,
-                "强支持信号：原整条规则票在 MARC 商品域该分组精度约 92%；"
-                "卖点级规则尚未独立评测，仍建议抽检",
+                ("强支持信号：原整条规则票在 MARC 商品域该分组精度约 92%；"
+                "卖点级规则尚未独立评测，仍建议抽检"),
             ),
         )
     reasons = list(scope_reasons)

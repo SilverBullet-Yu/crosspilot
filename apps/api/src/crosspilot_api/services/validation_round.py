@@ -104,7 +104,7 @@ def _text(value: object, field: str, *, required: bool = True, max_length: int =
 
 def _parse_created_at(value: str) -> datetime:
     try:
-        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        parsed = datetime.fromisoformat(value)
     except ValueError as exc:
         raise ValidationRoundError("createdAt 必须是 ISO 8601 时间") from exc
     if parsed.tzinfo is None:
@@ -303,11 +303,14 @@ def parse_validation_round(raw: object, index: int = 0) -> ValidationRoundRecord
         l1_snapshot_sha256 = snapshot_raw
     else:
         raise ValidationRoundError(f"{prefix}.l1SnapshotSha256 必须为 64 位小写十六进制")
-    if values["scenario"] == "real" and values["confirmation"] == "confirmed":
-        if market.lower() != "de" or l1_snapshot_sha256 is None:
-            raise ValidationRoundError(
-                f"{prefix} 已确认 real 轮次必须包含 market=de 与 l1SnapshotSha256"
-            )
+    if (
+        values["scenario"] == "real"
+        and values["confirmation"] == "confirmed"
+        and (market.lower() != "de" or l1_snapshot_sha256 is None)
+    ):
+        raise ValidationRoundError(
+            f"{prefix} 已确认 real 轮次必须包含 market=de 与 l1SnapshotSha256"
+        )
     for field, value in values.items():
         if contains_pii(value):
             raise ValidationRoundError(f"{prefix}.{field} 含联系方式，请剔除后再归档")
@@ -472,8 +475,8 @@ def summarize_validation_rounds(records: list[ValidationRoundRecord]) -> str:
         by_decision[decision] = by_decision.get(decision, 0) + 1
     dates = sorted(record.createdAt[:10] for record in records)
     lines = [
-        f"校验通过：{len(records)} 轮；运营确认={confirmed}；"
-        f"待确认={pending}；原型测试轮次={prototype_count}；完整同组双条件={paired_count}",
+        (f"校验通过：{len(records)} 轮；运营确认={confirmed}；"
+        f"待确认={pending}；原型测试轮次={prototype_count}；完整同组双条件={paired_count}"),
         f"记录日期范围：{dates[0]} 至 {dates[-1]}",
         "按假设：" + "，".join(f"{claim}={count}" for claim, count in sorted(by_claim.items())),
         "按决定："

@@ -20,8 +20,9 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "apps" / "api" / "src"))
 
-from crosspilot_api.main import app
 from fastapi.testclient import TestClient
+
+from crosspilot_api.main import app
 
 FIXTURE_DIR = REPO_ROOT / "apps" / "web" / "fixtures"
 

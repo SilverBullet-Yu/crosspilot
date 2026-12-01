@@ -8,7 +8,7 @@ PY=".venv/Scripts/python.exe"
 [ -x "$PY" ] || { echo "未找到虚拟环境，先跑 bash scripts/bootstrap.sh" >&2; exit 2; }
 
 echo "==> ruff"
-"$PY" -m ruff check apps/api data/sources/_scripts scripts
+"$PY" -m ruff check --config ruff.toml apps/api data/sources/_scripts scripts
 
 echo "==> mypy"
 "$PY" -m mypy --config-file apps/api/pyproject.toml apps/api/src

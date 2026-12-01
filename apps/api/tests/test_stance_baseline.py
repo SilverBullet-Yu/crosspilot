@@ -30,8 +30,8 @@ from crosspilot_api.services.stance_baseline import (
 SUBSET: list[tuple[str, str]] = [
     ('Das Bier zudem nur 4 statt 5dl gefüllt (auch bei den Nachbartischen).', 'oppose'),
     (
-    'Neben den feinen Torten lieben wir dort auch traditionelle Gerichte, wie Ragout fin in'
-    'der Königinpastete und jahreszeitliche Fleischgerichte.',
+    ('Neben den feinen Torten lieben wir dort auch traditionelle Gerichte, wie Ragout fin in'
+    'der Königinpastete und jahreszeitliche Fleischgerichte.'),
      'support'),
     ('Beides war eiskalt und geschmacksneutral, wirklich langweilig.', 'oppose'),
     ('Service sehr freundlich und mit Getränken sehr flott.', 'support'),
@@ -43,20 +43,20 @@ SUBSET: list[tuple[str, str]] = [
     ('Sehr gute Scampi, aber eben nur die.', 'support'),
     ('Eine Pizzabude ohne Ambitionen.', 'oppose'),
     (
-    'Nette Menschen, gutes und leckeres Essen - bin über Tripadvisor drauf gekommen und werde'
-    'definitiv wieder hingehen!',
+    ('Nette Menschen, gutes und leckeres Essen - bin über Tripadvisor drauf gekommen und werde'
+    'definitiv wieder hingehen!'),
      'support'),
     (
-    'Location macht einen etwas angetaubten und unaufgeräumten und dennoch recht'
-    'authentischen Eindruck.',
+    ('Location macht einen etwas angetaubten und unaufgeräumten und dennoch recht'
+    'authentischen Eindruck.'),
      'support'),
     ('Die Reaktion darauf leider Achselzucken.', 'oppose'),
     (
     'Preis-Leistungsverhältnis sehr gut, sehr nettes und zuvorkommendes Personal',
      'support'),
     (
-    'In einem guten Restaurant wird einem das vorher gesagt, bevor sie auf den Tisch gestellt'
-    'wird.',
+    ('In einem guten Restaurant wird einem das vorher gesagt, bevor sie auf den Tisch gestellt'
+    'wird.'),
      'oppose'),
     (
     'Wenn man das alles berücksichtigt, konnte ich mit meinem Teller sehr zufrieden sein.',
@@ -68,29 +68,29 @@ SUBSET: list[tuple[str, str]] = [
     ('Aber er war nicht ganz schlecht.', 'insufficient'),
     ('Beim Cheeseburger war nur eine Spur Cheese aufgelegt.', 'oppose'),
     (
-    'Wie schon oben beschrieben kann man hier nett sitzen, zum essen würde ich lieber beim'
-    'nächsten Besuch in LOC ein anderes Restaurant besuchen.',
+    ('Wie schon oben beschrieben kann man hier nett sitzen, zum essen würde ich lieber beim'
+    'nächsten Besuch in LOC ein anderes Restaurant besuchen.'),
      'insufficient'),
     (
-    'Auf die Frage ob ich ein neues Besteck kriege - kein Selbstverständlich, sondern warum'
-    'möchte sie das nicht mehr nehmen!',
+    ('Auf die Frage ob ich ein neues Besteck kriege - kein Selbstverständlich, sondern warum'
+    'möchte sie das nicht mehr nehmen!'),
      'oppose'),
     (
-    'Auch wenn es heut zu Tage vielleicht Mode ist, hat das mit Respekt und Gastlichkeit'
-    'wenig gemeinsam.',
+    ('Auch wenn es heut zu Tage vielleicht Mode ist, hat das mit Respekt und Gastlichkeit'
+    'wenig gemeinsam.'),
      'oppose'),
     (
-    'Geschätzt 10 Bedienungen haben versucht uns zu versorgen immer wieder'
-    'Doppelbestellungen, weil keiner wirklich Wuste was der andere macht.',
+    ('Geschätzt 10 Bedienungen haben versucht uns zu versorgen immer wieder'
+    'Doppelbestellungen, weil keiner wirklich Wuste was der andere macht.'),
      'oppose'),
     (
-    'Das Essen passt in die Brauhausatmosphäre, ist deftig und konservativ - halt was wo man'
+    ('Das Essen passt in die Brauhausatmosphäre, ist deftig und konservativ - halt was wo man'
     'Bier und nicht Wein dazu trinken möchte - wobei die Preise weniger nach Brauhaus,'
-    'sondern eher nach weissgedecktem Weinlokal anmuten.',
+    'sondern eher nach weissgedecktem Weinlokal anmuten.'),
      'insufficient'),
     (
-    'Wir sind natürlich sofort gegangen und konnten von unserer schönen Hotelterrasse gut'
-    'sehen, dass der Ansturm ausblieb.',
+    ('Wir sind natürlich sofort gegangen und konnten von unserer schönen Hotelterrasse gut'
+    'sehen, dass der Ansturm ausblieb.'),
      'support'),
     ('Der Empfang durch das Personal war sehr herzlich und angenehm.', 'support'),
     ('Von der Kartoffelsuppe waren wir enttäuscht.', 'oppose'),
@@ -106,17 +106,17 @@ SUBSET: list[tuple[str, str]] = [
     ('Urige Wirtschaft mit einem coolen Ambiente.', 'support'),
     ('Auch geschmacklich gibt es hier bessere Alternativen.', 'oppose'),
     (
-    'Nach der BUGA in RESTAURANT_NAME - tolle Location, mega leckeres Essen und ganz wichtig'
-    '- ein toller, freundlicher und sehr zuvorkommender Service 👍 Wir kommen wieder!',
+    ('Nach der BUGA in RESTAURANT_NAME - tolle Location, mega leckeres Essen und ganz wichtig'
+    '- ein toller, freundlicher und sehr zuvorkommender Service 👍 Wir kommen wieder!'),
      'support'),
     ('Wir kommen wieder.', 'support'),
     (
-    'Man zahlt zwar etwas mehr, der Service, die nette Bedienung und die Atmosphäre sind es'
-    'wert!',
+    ('Man zahlt zwar etwas mehr, der Service, die nette Bedienung und die Atmosphäre sind es'
+    'wert!'),
      'insufficient'),
     (
-    'Um es vorweg zu nehmen: Es ist laut hier, die Halbe Hofbräu Bier ist mit 5,40 Euro'
-    'ziemlich teuer, und unser Kellner war überfordert.',
+    ('Um es vorweg zu nehmen: Es ist laut hier, die Halbe Hofbräu Bier ist mit 5,40 Euro'
+    'ziemlich teuer, und unser Kellner war überfordert.'),
      'oppose'),
     ('Alle Gerichte waren sehr lecker, die Portionen groß.', 'support'),
     ('Salatdressing komisch gewürzt.', 'oppose'),
@@ -126,22 +126,22 @@ SUBSET: list[tuple[str, str]] = [
     ('Das war der letzte Besuch!', 'oppose'),
     ('Der Chef konnte nicht gefunden werden.', 'oppose'),
     (
-    'das spätere essen (Pizza) war wirklich gut, aber so viel Zeit während der Woche haben'
-    'wir nicht und werden deshalb auch nicht wieder kommen.',
+    ('das spätere essen (Pizza) war wirklich gut, aber so viel Zeit während der Woche haben'
+    'wir nicht und werden deshalb auch nicht wieder kommen.'),
      'support'),
     ('Ich bin sehr enttäuscht und komme nicht wieder.', 'oppose'),
     ('Essen war gut.', 'support'),
     (
-    'Das Personal ist nur aufgesetzt freundlich, das Essen Durchschnitt, die Speisenauswahl'
-    'wenig attraktiv.',
+    ('Das Personal ist nur aufgesetzt freundlich, das Essen Durchschnitt, die Speisenauswahl'
+    'wenig attraktiv.'),
      'insufficient'),
     ('Der Blick von der Dachterasse ist der Wahnsinn.', 'support'),
     (
     'Der Service ist super aufmerksam und kompetent sowie nett und hilfsbereit.',
      'support'),
     (
-    'Leider war der Hauptgang Rinderfilet so zäh und durchwachsen dass dies den guten'
-    'Gesamteindruck nachhaltig beschädigt hat.',
+    ('Leider war der Hauptgang Rinderfilet so zäh und durchwachsen dass dies den guten'
+    'Gesamteindruck nachhaltig beschädigt hat.'),
      'oppose'),
     ('Diese Gaststätte hat eigentlich nicht mal einen Stern verdient.', 'oppose'),
     ('Besonders charmant war unser Kellner Bruno.', 'support'),
@@ -154,16 +154,16 @@ SUBSET: list[tuple[str, str]] = [
     'Ich werde das Restaurant nicht mehr aufsuchen und kann es auch nicht empfehlen.',
      'oppose'),
     (
-    'Hier gibts Burger und dazu überteuerten Wein, alles ist ziemlich lecker, doch die'
-    'umliegenden FalaffelPlaces sind alle so viel besser.',
+    ('Hier gibts Burger und dazu überteuerten Wein, alles ist ziemlich lecker, doch die'
+    'umliegenden FalaffelPlaces sind alle so viel besser.'),
      'insufficient'),
     ('Ein LOC mir wirklich leckerem Essen bei schöner Aussicht.', 'support'),
     ('Der war gut.', 'support'),
     ('Die Haxe war extrem fett und der Knödel poppig und geschmacklos.', 'oppose'),
     (
-    'Eine halbe Stunde nach der Bestellung des Weines (LOC) wurden wir über dessen nicht mehr'
+    ('Eine halbe Stunde nach der Bestellung des Weines (LOC) wurden wir über dessen nicht mehr'
     'Vorhandensein informiert, und es dauerte 1 weitere Stunde bis der Alternativwein'
-    'serviert wurde.',
+    'serviert wurde.'),
      'oppose'),
     ('Die Haxe mit Knödel war gut.', 'support'),
     ('Insgesamt wirklich gut, Currywurst mit Pommes ist auch zu empfehlen.', 'support'),
@@ -173,8 +173,8 @@ SUBSET: list[tuple[str, str]] = [
     'Auch der Murrejubbel Knödel und vor allem das LOC mit Apfelreduktion war ein Highlight.',
      'support'),
     (
-    'Als ich dieses reklamiert hatte, dauerte es noch ewig bis ich ein neues Glas bekommen'
-    'hatte.',
+    ('Als ich dieses reklamiert hatte, dauerte es noch ewig bis ich ein neues Glas bekommen'
+    'hatte.'),
      'oppose'),
     ('Ich habe schon deutlich besser gegessen und nur die Hälfte bezahlt.', 'oppose'),
     ('RESTAURANT_NAME ist eines mit konsequenter Speisekarte.', 'support'),
@@ -183,17 +183,17 @@ SUBSET: list[tuple[str, str]] = [
     'Daraufhin hat sie mich angepamt, ich würde an einem Tisch sitzen der gesperrt sei.',
      'oppose'),
     (
-    'Die traditionellen Innenräume sind gemütlich auf der einen Seite und professionell auf'
-    'der anderen.',
+    ('Die traditionellen Innenräume sind gemütlich auf der einen Seite und professionell auf'
+    'der anderen.'),
      'support'),
     ('Das hat nichts mit positiven Erlebnis zu tun!', 'oppose'),
     (
-    'Das Essen schmeckte wirklich herrvorragend und das Personal war sehr aufmerksam und'
-    'freundlich.',
+    ('Das Essen schmeckte wirklich herrvorragend und das Personal war sehr aufmerksam und'
+    'freundlich.'),
      'support'),
     (
-    'Als sehr schmackhaft empfinde ich den Kartoffelsalat, der nicht aus dem Eimer kommt und'
-    'frisch zubereitet wird.',
+    ('Als sehr schmackhaft empfinde ich den Kartoffelsalat, der nicht aus dem Eimer kommt und'
+    'frisch zubereitet wird.'),
      'support'),
     ('Essen war lecker, preislich okay.', 'insufficient'),
     (
@@ -203,19 +203,19 @@ SUBSET: list[tuple[str, str]] = [
     ('Vorspeise Carpaccio war sehr gut dünn geschnitten und fein abgeschmeckt.', 'support'),
     ('Der Äppelwoi ist eine Katastrophe.', 'oppose'),
     (
-    'Aber was hier aktuell kredenzt wird und vor allem das unprofessionelle Ambiente schreckt'
-    'ab.',
+    ('Aber was hier aktuell kredenzt wird und vor allem das unprofessionelle Ambiente schreckt'
+    'ab.'),
      'oppose'),
     ('Eine Geräuschkulisse wie auf dem Bahnhof.', 'oppose'),
     ('Ein Steakhouse ohne Ofenkartoffel ist an Absurdität nicht zu überbieten!', 'oppose'),
     (
-    'In Bezug auf Servicequalität kann die Leitung des Hauses nach unserer Erfahrung noch'
-    'deutlich nachbessern und den Anreiz für Gäste erhöhen, dort zu speisen.',
+    ('In Bezug auf Servicequalität kann die Leitung des Hauses nach unserer Erfahrung noch'
+    'deutlich nachbessern und den Anreiz für Gäste erhöhen, dort zu speisen.'),
      'oppose'),
     ('Die Möglichkeit online zu bestellen ist innovativ.', 'support'),
     (
-    'Darauf angesprochen meint der „Oberkellner“ nur: „Ich habe alles bestellt, ich bin aus'
-    'dem Schneider.',
+    ('Darauf angesprochen meint der „Oberkellner“ nur: „Ich habe alles bestellt, ich bin aus'
+    'dem Schneider.'),
      'oppose'),
     ('Das Ambiente ist auch super und für ein Bräustüberl absolut stimmig.', 'support'),
     (
@@ -226,33 +226,33 @@ SUBSET: list[tuple[str, str]] = [
      'oppose'),
     ('Egal was für Extrawünsche man hat, Andrea findet eine Lösung.', 'support'),
     (
-    'Authentisch überragend gute Gerichte von ausgezeichnete Qualität, man fühlt sich fast'
-    'wie in LOC.',
+    ('Authentisch überragend gute Gerichte von ausgezeichnete Qualität, man fühlt sich fast'
+    'wie in LOC.'),
      'support'),
     (
     'Schade dass bei so einer super Lage der Service so zu wünschen übrig lässt.',
      'insufficient'),
     (
-    'Daß das nicht klappen kann am Valentinstag wenn Paate gemütlich feiern wollen ist wohl'
-    'völlig klar.',
+    ('Daß das nicht klappen kann am Valentinstag wenn Paate gemütlich feiern wollen ist wohl'
+    'völlig klar.'),
      'oppose'),
     (
     'Als Dessert ein sehr gut geschenkter Sambuca (7,50 €) und ein Linie-Aquavit (4,90 €).',
      'support'),
     (
-    'Innovative Chefs mit intensivem Internet-Marketing; anfangs dachte ich, fast „zuviel des'
-    'Guten“, was wird da auf mich zukommen.',
+    ('Innovative Chefs mit intensivem Internet-Marketing; anfangs dachte ich, fast „zuviel des'
+    'Guten“, was wird da auf mich zukommen.'),
      'support'),
     (
     'Sehr authentisches portugiesisches Restaurant mit gut eingespieltem Service.',
      'support'),
     (
-    'Bei bestem Service von Jaques und seinen Kollegen und hausgemachter Pasta konnten wir'
-    'heute ein Stück LOC genießen.',
+    ('Bei bestem Service von Jaques und seinen Kollegen und hausgemachter Pasta konnten wir'
+    'heute ein Stück LOC genießen.'),
      'support'),
     (
-    'Wir mussten ewig warten, bis sie überhaupt einmal kam, war dann nicht besonders'
-    'freundlich und kam dann auch nur einmal um uns Essen und Trinken zu bringen.',
+    ('Wir mussten ewig warten, bis sie überhaupt einmal kam, war dann nicht besonders'
+    'freundlich und kam dann auch nur einmal um uns Essen und Trinken zu bringen.'),
      'oppose'),
 ]
 
