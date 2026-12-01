@@ -178,7 +178,7 @@ def _load_document(path: Path, query: str) -> tuple[list[EvidenceCard], str | No
     generated_at = doc["generated_at_utc"]
     _require(isinstance(generated_at, str), "generated_at_utc 必须为 ISO 8601 字符串")
     try:
-        generated_dt = datetime.fromisoformat(generated_at.replace("Z", "+00:00"))
+        generated_dt = datetime.fromisoformat(generated_at)
     except ValueError as exc:
         raise SnapshotValidationError(f"generated_at_utc 无法解析: {generated_at!r}") from exc
     _require(generated_dt.tzinfo is not None, "generated_at_utc 必须包含时区")
@@ -225,9 +225,9 @@ def load_zhihu_snapshot(query: str) -> tuple[list[EvidenceCard], str | None]:
     if not path.is_file():
         return (
             [],
-            f"知乎快照缺失：{path} 不存在，中文侧 L2 证据暂缺。"
+            (f"知乎快照缺失：{path} 不存在，中文侧 L2 证据暂缺。"
             "正式演示前请用 scripts/capture_zhihu_snapshot.py 以真实凭据预跑替换"
-            "（演示标识规则见 docs/CONSTRAINTS.md 第四节）。",
+            "（演示标识规则见 docs/CONSTRAINTS.md 第四节）。"),
         )
     try:
         return _load_document(path, query)

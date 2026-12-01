@@ -123,108 +123,108 @@ DEMO_L2_CARDS: tuple[EvidenceCard, ...] = (
 # ---------------------------------------------------------------------------
 _SUPPORT_POOL: tuple[tuple[str, date], ...] = (
     (
-        "Die drei Würfel passen exakt in meinen 55-Liter-Trolley, sogar im "
-        "Handgepäckfach blieb noch Platz für den kleinen Beutel.",
+        ("Die drei Würfel passen exakt in meinen 55-Liter-Trolley, sogar im "
+        "Handgepäckfach blieb noch Platz für den kleinen Beutel."),
         date(2023, 3, 14),
     ),
     (
-        "Die Aufteilung ist durchdacht: Wäsche, Kabel und Kosmetik bleiben "
-        "getrennt, ich finde alles sofort.",
+        ("Die Aufteilung ist durchdacht: Wäsche, Kabel und Kosmetik bleiben "
+        "getrennt, ich finde alles sofort."),
         date(2023, 8, 2),
     ),
     (
-        "Gute Qualität für den Preis, die Nähte halten auch bei voller "
-        "Belastung problemlos.",
+        ("Gute Qualität für den Preis, die Nähte halten auch bei voller "
+        "Belastung problemlos."),
         date(2023, 7, 19),
     ),
     (
-        "Wir haben vier Würfel im Familienkoffer verstaut und trotzdem noch "
-        "Platz für Schuhe gehabt, die Größenstaffelung ist ideal.",
+        ("Wir haben vier Würfel im Familienkoffer verstaut und trotzdem noch "
+        "Platz für Schuhe gehabt, die Größenstaffelung ist ideal."),
         date(2023, 5, 2),
     ),
     (
-        "Der Zusatzgriff zum Herausnehmen der gefüllten Würfel ist klever "
-        "gelöst, nichts rutscht mehr unten aus dem Koffer.",
+        ("Der Zusatzgriff zum Herausnehmen der gefüllten Würfel ist klever "
+        "gelöst, nichts rutscht mehr unten aus dem Koffer."),
         date(2023, 4, 11),
     ),
     (
-        "Für unter dreißig Euro bekommt man sechs Beutel in stabiler "
-        "Verarbeitung, das Preis-Leistungs-Verhältnis ist schwer zu schlagen.",
+        ("Für unter dreißig Euro bekommt man sechs Beutel in stabiler "
+        "Verarbeitung, das Preis-Leistungs-Verhältnis ist schwer zu schlagen."),
         date(2023, 3, 28),
     ),
     (
-        "Das transparente Sichtfenster der Fächer erspart mir das Öffnen "
-        "jedes Beutels, auf einen Blick erkenne ich die Socken.",
+        ("Das transparente Sichtfenster der Fächer erspart mir das Öffnen "
+        "jedes Beutels, auf einen Blick erkenne ich die Socken."),
         date(2023, 6, 5),
     ),
     (
-        "Die Beutel sparen enorm Platz im Rucksack, alles bleibt sortiert "
-        "und griffbereit.",
+        ("Die Beutel sparen enorm Platz im Rucksack, alles bleibt sortiert "
+        "und griffbereit."),
         date(2023, 6, 11),
     ),
     (
-        "Zwei der Fächer haben Reißverschluss-Laschen in verschiedenen "
-        "Farben, so finde ich Wäsche und Technik ohne Etiketten.",
+        ("Zwei der Fächer haben Reißverschluss-Laschen in verschiedenen "
+        "Farben, so finde ich Wäsche und Technik ohne Etiketten."),
         date(2023, 7, 2),
     ),
     (
-        "Nach vier Wochen Dauereinsatz auf zwei Geschäftsreisen zeigt der "
-        "Stoff keine Abnutzung, die Nähte sind doppelt gesäumt.",
+        ("Nach vier Wochen Dauereinsatz auf zwei Geschäftsreisen zeigt der "
+        "Stoff keine Abnutzung, die Nähte sind doppelt gesäumt."),
         date(2023, 9, 12),
     ),
     (
-        "Der größte Würfel fasst meine komplette Fototechnik samt Kabeln, "
-        "mit den Trennstege bleibt nichts durcheinander.",
+        ("Der größte Würfel fasst meine komplette Fototechnik samt Kabeln, "
+        "mit den Trennstege bleibt nichts durcheinander."),
         date(2023, 5, 20),
     ),
     (
-        "Der Handgriff auf der Rückseite macht das Ein- und Auspacken im "
-        "Hotelzimmer zum Einhandverfahren, sehr praktisch.",
+        ("Der Handgriff auf der Rückseite macht das Ein- und Auspacken im "
+        "Hotelzimmer zum Einhandverfahren, sehr praktisch."),
         date(2023, 8, 15),
     ),
     (
-        "Bei dem Preis war ich skeptisch, aber Material und Reißverschlüsse "
-        "wirken hochwertiger als bei teureren Sets aus dem Kaufhaus.",
+        ("Bei dem Preis war ich skeptisch, aber Material und Reißverschlüsse "
+        "wirken hochwertiger als bei teureren Sets aus dem Kaufhaus."),
         date(2023, 4, 25),
     ),
     (
-        "Handgepäck-Check am Flughafen problemlos bestanden, alle Würfel "
-        "passten stapelbar in das vorgeschriebene Maß.",
+        ("Handgepäck-Check am Flughafen problemlos bestanden, alle Würfel "
+        "passten stapelbar in das vorgeschriebene Maß."),
         date(2023, 10, 3),
     ),
     (
-        "Die beschriftbaren Fächer sind Gold wert: meine Kinder packen "
-        "selbst und finden alles wieder zurück.",
+        ("Die beschriftbaren Fächer sind Gold wert: meine Kinder packen "
+        "selbst und finden alles wieder zurück."),
         date(2023, 7, 25),
     ),
     (
-        "Die Stoffqualität überzeugt: wasserabweisend, leicht zu reinigen, "
-        "nach dem Waschen kein Verziehen.",
+        ("Die Stoffqualität überzeugt: wasserabweisend, leicht zu reinigen, "
+        "nach dem Waschen kein Verziehen."),
         date(2023, 8, 28),
     ),
     (
-        "Kompakter als erwartet: geleert fallen die Würfel auf ein Drittel "
-        "zusammen, im Schrank kaum Platz nötig.",
+        ("Kompakter als erwartet: geleert fallen die Würfel auf ein Drittel "
+        "zusammen, im Schrank kaum Platz nötig."),
         date(2023, 9, 1),
     ),
     (
-        "Ich liebe die Innentasche mit Reißverschluss für Wertsachen, Pass "
-        "und Geld bleiben bei der Kontrolle griffbereit.",
+        ("Ich liebe die Innentasche mit Reißverschluss für Wertsachen, Pass "
+        "und Geld bleiben bei der Kontrolle griffbereit."),
         date(2023, 6, 18),
     ),
     (
-        "Zwei Jahre im Einsatz, nur die weiße Beschriftung ist verblasst – "
-        "für den Preis habe ich nichts Besseres gefunden.",
+        ("Zwei Jahre im Einsatz, nur die weiße Beschriftung ist verblasst – "
+        "für den Preis habe ich nichts Besseres gefunden."),
         date(2023, 10, 15),
     ),
     (
-        "Die Würfel lassen sich in die vorhandenen Kofferfächer einschieben "
-        "wie Schubladen, auspacken ohne Chaos.",
+        ("Die Würfel lassen sich in die vorhandenen Kofferfächer einschieben "
+        "wie Schubladen, auspacken ohne Chaos."),
         date(2023, 5, 8),
     ),
     (
-        "Auch voll beladen behalten die Beutel ihre Form, der Stoff gibt "
-        "nicht nach und die Tragegriffe halten.",
+        ("Auch voll beladen behalten die Beutel ihre Form, der Stoff gibt "
+        "nicht nach und die Tragegriffe halten."),
         date(2023, 9, 22),
     ),
 )
@@ -234,78 +234,78 @@ _SUPPORT_POOL: tuple[tuple[str, date], ...] = (
 # ---------------------------------------------------------------------------
 _OPPOSE_POOL: tuple[tuple[str, date], ...] = (
     (
-        "Nach drei Wochen ist der Reißverschluss des größten Würfels "
-        "schwergängig und verklemmt sich regelmäßig.",
+        ("Nach drei Wochen ist der Reißverschluss des größten Würfels "
+        "schwergängig und verklemmt sich regelmäßig."),
         date(2023, 4, 21),
     ),
     (
-        "Der größte Beutel riecht beim Auspacken stark nach Chemie, auch "
-        "nach zwei Tagen Lüften nicht wirklich neutral.",
+        ("Der größte Beutel riecht beim Auspacken stark nach Chemie, auch "
+        "nach zwei Tagen Lüften nicht wirklich neutral."),
         date(2023, 9, 30),
     ),
     (
-        "Für Handgepäck bei Billigairlines sind die Maße knapp: mit "
-        "gefüllten Würfeln war mein Koffer über dem Limit.",
+        ("Für Handgepäck bei Billigairlines sind die Maße knapp: mit "
+        "gefüllten Würfeln war mein Koffer über dem Limit."),
         date(2023, 5, 15),
     ),
     (
-        "Die Nähte der kleinen Beutel haben nach dem ersten Urlaub "
-        "nachgegeben, eine Kante ist bereits aufgerissen.",
+        ("Die Nähte der kleinen Beutel haben nach dem ersten Urlaub "
+        "nachgegeben, eine Kante ist bereits aufgerissen."),
         date(2023, 7, 8),
     ),
     (
-        "Die Trennstege im größten Würfel sind zu kurz genäht, die Klappe "
-        "lässt sich nicht schließen, wenn er voll ist.",
+        ("Die Trennstege im größten Würfel sind zu kurz genäht, die Klappe "
+        "lässt sich nicht schließen, wenn er voll ist."),
         date(2023, 4, 2),
     ),
     (
-        "Qualität entspricht nicht dem Preis: dünner Stoff, der sich beim "
-        "Packen sofort falten und knautschen lässt.",
+        ("Qualität entspricht nicht dem Preis: dünner Stoff, der sich beim "
+        "Packen sofort falten und knautschen lässt."),
         date(2023, 6, 2),
     ),
     (
-        "Der mittlere Beutel fasst weniger als die angegebenen Liter, ein "
-        "Paar Schuhe plus Pullover füllt ihn schon komplett.",
+        ("Der mittlere Beutel fasst weniger als die angegebenen Liter, ein "
+        "Paar Schuhe plus Pullover füllt ihn schon komplett."),
         date(2023, 8, 5),
     ),
     (
-        "Der Kunststoffgeruch der Netzfächer ist so präsent, dass ich "
-        "Kleidung nur noch in den Stoffbeuteln lagern mag.",
+        ("Der Kunststoffgeruch der Netzfächer ist so präsent, dass ich "
+        "Kleidung nur noch in den Stoffbeuteln lagern mag."),
         date(2023, 9, 18),
     ),
     (
-        "Die Reißverschluss-Zipper sind so klein, dass man sie mit kalten "
-        "Fingern kaum greifen kann.",
+        ("Die Reißverschluss-Zipper sind so klein, dass man sie mit kalten "
+        "Fingern kaum greifen kann."),
         date(2023, 5, 30),
     ),
     (
-        "Nach zwei Wäschen in der Maschine ist der Stoff eingelaufen, die "
-        "Würfel passen nicht mehr ineinander.",
+        ("Nach zwei Wäschen in der Maschine ist der Stoff eingelaufen, die "
+        "Würfel passen nicht mehr ineinander."),
         date(2023, 8, 22),
     ),
     (
-        "Leer wiegen die vier großen Würfel fast ein Kilo, bei einem "
-        "8-kg-Handgepäck-Limit ist das zu viel Leergewicht.",
+        ("Leer wiegen die vier großen Würfel fast ein Kilo, bei einem "
+        "8-kg-Handgepäck-Limit ist das zu viel Leergewicht."),
         date(2023, 6, 25),
     ),
     (
-        "Die Maschen der Fächer sind zu grob gestrickt, feine Strümpfe "
-        "ziehen sich an den Maschen fest.",
+        ("Die Maschen der Fächer sind zu grob gestrickt, feine Strümpfe "
+        "ziehen sich an den Maschen fest."),
         date(2023, 7, 15),
     ),
     (
-        "Nach dem Preis-Leistungs-Check enttäuschend: für denselben Betrag "
-        "gibt es beim Discounter stabilere Sets.",
+        ("Nach dem Preis-Leistungs-Check enttäuschend: für denselben Betrag "
+        "gibt es beim Discounter stabilere Sets."),
         date(2023, 9, 5),
     ),
     (
-        "Der versprochene Hängehaken an den Würfeln ist so kurz, dass er "
-        "an Kleiderstangen nicht über die Stange greift.",
+        ("Der versprochene Hängehaken an den Würfeln ist so kurz, dass er "
+        "an Kleiderstangen nicht über die Stange greift."),
         date(2023, 4, 18),
     ),
     (
-        "Die Beschriftungsfelder der Fächer verreiben schon beim ersten "
-        "Anfassen, nach einer Woche ist nichts mehr lesbar.",
+        ("Die Beschriftungsfelder der Fächer verreiben schon beim ersten "
+        "Anfassen, nach einer Woche ist nichts mehr lesbar."),
         date(2023, 10, 8),
     ),
 )

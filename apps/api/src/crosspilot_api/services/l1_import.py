@@ -472,7 +472,7 @@ def _flag_stance_conflicts(cards: list[EvidenceCard]) -> list[EvidenceCard]:
     for index, card in enumerate(cards):
         if card.relevance == "relevant" and card.claim_id:
             by_claim.setdefault(card.claim_id, []).append((index, card))
-    for _claim_id, indexed_cards in by_claim.items():
+    for indexed_cards in by_claim.values():
         conflicts = find_stance_conflicts(
             [card.excerpt for _, card in indexed_cards],
             [card.stance.value for _, card in indexed_cards],
@@ -670,7 +670,7 @@ def validate_review_lineage(
         _, parent_cards = parse_import_document(parent_payload, preserve_classification=True)
         parent_scope = _parse_authorization_scope(parent_payload.get("authorization_scope"), ())
         generated_at = parent_payload.get("generated_at_utc")
-        generated_dt = datetime.fromisoformat(str(generated_at).replace("Z", "+00:00"))
+        generated_dt = datetime.fromisoformat(str(generated_at))
     except (L1ImportError, ValueError) as exc:
         raise L1ImportError(f"来源快照校验失败：{exc}") from exc
     if generated_dt.tzinfo is None or generated_dt > datetime.now(UTC) + timedelta(seconds=60):
@@ -911,7 +911,7 @@ def load_l1_snapshot_data(
         if not isinstance(generated_at, str) or not generated_at:
             return L1SnapshotData([], (), f"德国 L1 快照损坏（{path}）：缺少 generated_at_utc")
         try:
-            generated_dt = datetime.fromisoformat(generated_at.replace("Z", "+00:00"))
+            generated_dt = datetime.fromisoformat(generated_at)
         except ValueError as exc:
             return L1SnapshotData(
                 [],

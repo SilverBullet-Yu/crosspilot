@@ -56,7 +56,7 @@ class TestWilsonInterval:
         assert interval == WilsonInterval(lo=0.0, hi=0.0, n=0)
 
     def test_interval_is_ordered(self) -> None:
-        for k in range(0, 31):
+        for k in range(31):
             interval = wilson_interval(k, 30)
             assert 0.0 <= interval.lo <= interval.hi <= 1.0
 

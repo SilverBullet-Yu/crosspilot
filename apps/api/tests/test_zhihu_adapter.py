@@ -117,7 +117,7 @@ def test_sample_snapshot_loads_and_matches_schema(
     """演示样例快照可加载，卡字段对齐 evidence-card.schema.json + is_demo_data。"""
 
     doc = json.loads(SAMPLE_SNAPSHOT.read_text(encoding="utf-8"))
-    assert set(("query", "generated_at_utc", "source_api", "cards")) <= set(doc)
+    assert {"query", "generated_at_utc", "source_api", "cards"} <= set(doc)
     assert doc["query"] == "旅行收纳包"
     assert doc["source_api"] == ZHIHU_SEARCH_URL
     assert doc["is_demo_data"] is True
@@ -212,8 +212,8 @@ def test_snapshot_corrupt_returns_empty_with_notice(
     cases: list[str] = [
         "not-json-at-all{",
         '{"query": "损坏", "generated_at_utc": "2026-11-21T00:00:00Z"}',  # 缺 source_api / cards
-        '{"query": "损坏", "generated_at_utc": "t", "source_api": "u", '
-        '"cards": [{"excerpt": "x"}]}',  # 卡缺字段
+        ('{"query": "损坏", "generated_at_utc": "t", "source_api": "u", '
+        '"cards": [{"excerpt": "x"}]}'),  # 卡缺字段
     ]
     for index, content in enumerate(cases):
         broken = tmp_path / f"损坏{index}.json"
