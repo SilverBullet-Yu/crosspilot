@@ -30,8 +30,9 @@ npm run test:e2e
 
 ## Git 远端与 CI 查询
 
-- 本机直连 GitHub 不稳定：直连会出现 `curl 28 Recv failure: Connection was reset`，push 走 schannel 可能报 `server closed abruptly`。仓库级 `.git/config` 已固定 `http.proxy=http://127.0.0.1:7897`、`https.proxy` 同值、`http.sslBackend=openssl`、`http.version=HTTP/1.1`、`http.postBuffer=524288000`，普通 `git fetch` / `git push` 可直接使用；改动前备份见 `.git/config.bak-2026-12-01`（不入库）。
+- 本机直连 GitHub 不稳定：直连会出现 `curl 28 Recv failure: Connection was reset`，走 schannel 的 push 可能报 `server closed abruptly`，改走 openssl 后仍偶发 `TLS connect error: unexpected eof`。仓库级 `.git/config` 已固定 `http.proxy=http://127.0.0.1:7897`、`https.proxy` 同值、`http.sslBackend=openssl`、`http.version=HTTP/1.1`、`http.postBuffer=524288000`，普通 `git fetch` / `git push` 不再需要手工附加 `-c` 参数；改动前备份见 `.git/config.bak-2026-12-01`（不入库）。
 - 代理端口变化或需要直连时用脚本切换，不要手工拼参数：`python scripts/git_sync.py fetch|pull|push|status`，可选 `--proxy-port <端口>`、`--direct`、`--print`（只打印命令不执行）。脚本依次按显式参数、代理环境变量、常用端口探测。
+- 代理链路仍可能偶发中断，脚本对失败默认重试 2 次（退避 3 秒、6 秒），用 `--retries N` 调整；裸 `git push` 遇 TLS EOF 时可直接重试。
 - 查 GitHub Actions 结论用 `python scripts/ci_status.py [--limit N] [--sha <短 SHA>]`，只读公开 API，无需安装 `gh`；最新一次运行失败时返回退出码 1，可直接用于脚本判断。
 ## 依赖与契约
 
