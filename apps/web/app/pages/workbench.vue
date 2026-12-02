@@ -29,15 +29,37 @@ import EvidenceCardView from "../components/EvidenceCardView.vue"
 import InvalidCardNotice from "../components/InvalidCardNotice.vue"
 import WorkbenchTour from "../components/WorkbenchTour.vue"
 
+definePageMeta({ alias: ["/workspace"] })
+
 const route = useRoute()
 const router = useRouter()
 const config = useRuntimeConfig()
 const apiBase = String(config.public.apiBase ?? "fixtures")
 const isFixturesMode = apiBase.trim() === "" || apiBase.trim().toLowerCase() === "fixtures"
 
-const productInput = ref("旅行收纳包")
-const searchQuery = ref("旅行收纳包")
-const activeHypothesisId = ref(HYPOTHESES[0]?.id ?? "")
+const isNewProject = computed(() => route.query.mode === "new")
+const sourceLead = useState<{ title: string; url: string; excerpt?: string; claimId?: string } | null>("crosspilot-workspace-source", () => null)
+const draftProduct = ref("")
+const draftMarket = ref("")
+const draftReference = ref("")
+
+const requestedProduct = computed(() => {
+  const value = route.query.product
+  const requestedScenario = route.query.scenario ?? (route.query.demo === "1" ? "conflict" : "real")
+  return !isFixturesMode && !isNewProject.value && requestedScenario === "real" && typeof value === "string"
+    ? value.trim().slice(0, 200) || "旅行收纳包"
+    : "旅行收纳包"
+})
+const productInput = ref(requestedProduct.value)
+const searchQuery = ref(requestedProduct.value)
+watch(requestedProduct, (value) => {
+  productInput.value = value
+  searchQuery.value = value
+})
+const defaultHypothesisId = computed(() =>
+  route.query.demo === "1" && route.query.scenario !== "real" ? "features" : HYPOTHESES[0]?.id ?? "",
+)
+const activeHypothesisId = ref(defaultHypothesisId.value)
 const hypotheses = ref(HYPOTHESES.map((hypothesis) => ({ ...hypothesis, keywords: [...hypothesis.keywords] })))
 const mobilePanel = ref<"hypotheses" | "evidence" | "actions">("evidence")
 const isMobile = ref(false)
@@ -60,7 +82,7 @@ const usePrototype = ref(false)
 const prototypeDraft = ref<PairedPrototypeObservation>(emptyPrototypeObservation())
 
 const scenario = computed<ScenarioId>(() => {
-  const value = String(route.query.scenario ?? "real")
+  const value = String(route.query.scenario ?? (route.query.demo === "1" ? "conflict" : "real"))
   return value === "conflict" || value === "limited" ? value : "real"
 })
 
@@ -76,7 +98,7 @@ const workspaceStorageKey = computed(
 function restoreWorkspace() {
   hypotheses.value = HYPOTHESES.map((hypothesis) => ({ ...hypothesis, keywords: [...hypothesis.keywords] }))
   for (const key of Object.keys(checkedActions)) delete checkedActions[key]
-  activeHypothesisId.value = HYPOTHESES[0]?.id ?? ""
+  activeHypothesisId.value = defaultHypothesisId.value
   try {
     const raw = localStorage.getItem(workspaceStorageKey.value)
     if (!raw) return
@@ -165,8 +187,8 @@ watch(activeHypothesisId, persistWorkspace)
 
 const { data, pending, error, refresh } = await useAsyncData<EvidenceEnvelope>(
   "evidence",
-  () => loadEvidenceEnvelope(scenario.value, searchQuery.value, apiBase),
-  { watch: isFixturesMode ? [scenario] : [scenario, searchQuery] },
+  () => loadEvidenceEnvelope(scenario.value, searchQuery.value, isNewProject.value ? "fixtures" : apiBase),
+  { watch: isFixturesMode ? [scenario] : [scenario, searchQuery, isNewProject] },
 )
 
 const envelope = computed(() => data.value ?? null)
@@ -397,7 +419,7 @@ function addCustomHypothesis() {
 
 function selectHypothesis(id: string, revealEvidence = false) {
   activeHypothesisId.value = id
-  if (!revealEvidence) return
+  if (!revealEvidence || !isMobile.value) return
   mobilePanel.value = "evidence"
   nextTick(() => {
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -460,17 +482,23 @@ onMounted(async () => {
     rounds.value = []
     storageError.value = "本机验证轮次读取失败；已使用空列表。"
   }
-  const hashId = window.location.hash.replace(/^#hypo-/, "")
-  if (hypotheses.value.some((hypothesis) => hypothesis.id === hashId)) selectHypothesis(hashId)
+  restoreLinkedHypothesis(route.hash)
   let seen = "1"
   try {
     seen = localStorage.getItem(TOUR_KEY) ?? "0"
   } catch {
     seen = "0"
   }
-  if (seen !== "1") startTour()
+  if (seen !== "1" && route.query.demo !== "1" && !isNewProject.value && !route.hash.startsWith("#hypo-")) startTour()
   window.addEventListener("keydown", onTourKeydown)
 })
+
+function restoreLinkedHypothesis(hash: string) {
+  if (!hash.startsWith("#hypo-")) return
+  const id = hash.slice(6)
+  if (hypotheses.value.some((hypothesis) => hypothesis.id === id)) selectHypothesis(id)
+}
+watch(() => route.hash, (hash) => nextTick(() => restoreLinkedHypothesis(hash)))
 
 onBeforeUnmount(() => {
   mobileMedia?.removeEventListener("change", onMobileMediaChange)
@@ -500,6 +528,11 @@ const hasRealCards = computed(() =>
   ),
 )
 const hasMixedEvidence = computed(() => hasDemoCards.value && hasRealCards.value)
+const showSourceLead = computed(() =>
+  scenario.value === "real" && searchQuery.value === "旅行收纳包" && !hasDemoCards.value &&
+  (!sourceLead.value?.claimId || sourceLead.value.claimId === activeHypothesisId.value),
+)
+const productName = computed(() => envelope.value?.query || searchQuery.value)
 
 const activeLabel = (id: ScenarioId) => (scenario.value === id ? "active" : "")
 const scenarioOptions = computed(() =>
@@ -516,6 +549,14 @@ const showMockNotice = computed(
 
 function switchScenario(id: ScenarioId) {
   router.replace({ query: { ...route.query, scenario: id } })
+}
+
+function restoreDemoView() {
+  if (scenario.value === "real") return
+  sourceLead.value = null
+  const defaultId = scenario.value === "conflict" ? "features" : "capacity"
+  selectHypothesis(defaultId)
+  mobilePanel.value = "evidence"
 }
 
 function submitSearch() {
@@ -681,24 +722,27 @@ useHead({ title: "卖点验证工作台 · CrossPilot 2.0" })
 
 <template>
   <AppShell crumb="卖点验证工作台">
-    <template #sidebar>
-      <div v-if="envelope" class="side__meta">
-        <span>
-          数据模式
-          <span class="mode-badge" :class="envelope.data_mode === 'live' ? 'mode-badge--live' : 'mode-badge--snapshot'">
-            {{ envelope.data_mode === 'live' ? '实时 live' : '快照 snapshot' }}
-          </span>
-        </span>
-        <span>来源 {{ envelope.dataSource }}</span>
-        <span v-if="generatedShort" class="num">生成 {{ generatedShort }}</span>
-      </div>
-    </template>
-
     <div class="wb">
+      <nav class="wb__crumb" aria-label="面包屑">
+        <NuxtLink to="/projects">我的研究项目</NuxtLink><span aria-hidden="true">/</span><span>{{ productName }}</span>
+      </nav>
+      <template v-if="isNewProject">
+        <header class="wb__header"><div class="wb__heading"><h1>新建验证项目</h1></div></header>
+        <section class="wb__new-project" aria-labelledby="new-project-title">
+          <h2 id="new-project-title">填写研究范围</h2>
+          <p>本页只提供准备表单，不保存项目、不采集评论，也不调用模型。</p>
+          <label>商品名称<input v-model="draftProduct" class="wb__input" placeholder="输入待验证商品" maxlength="200" /></label>
+          <label>目标市场<input v-model="draftMarket" class="wb__input" placeholder="输入计划验证的市场" maxlength="100" /></label>
+          <label>商品 ASIN 或链接<input v-model="draftReference" class="wb__input" placeholder="填入商品标识，仅用于备忘" maxlength="500" /></label>
+          <div class="wb__new-actions">
+            <CpButton to="/workspace?demo=1">查看预置演示</CpButton>
+            <CpButton v-if="!isFixturesMode" to="/workspace?scenario=real" variant="ghost">打开证据检索</CpButton>
+          </div>
+        </section>
+      </template>
+      <template v-else>
       <header class="wb__header">
-        <div class="wb__heading">
-          <h1>卖点验证工作台</h1>
-        </div>
+        <div class="wb__heading"><h1>卖点验证工作台</h1></div>
         <div class="wb__controls">
           <nav class="wb__scenarios" aria-label="场景切换">
             <button
@@ -707,17 +751,23 @@ useHead({ title: "卖点验证工作台 · CrossPilot 2.0" })
               type="button"
               class="scenario-btn"
               :class="[activeLabel(item.id), { 'scenario-btn--demo': item.demo }]"
+              :aria-pressed="scenario === item.id"
               @click="switchScenario(item.id)"
             >
               {{ item.label }}
             </button>
           </nav>
-          <div v-if="isFixturesMode" class="wb__fixed-product" role="note">
-            <span class="wb__fixed-label">固定演示场景</span>
-            <strong>旅行收纳包 · 德国市场</strong>
-            <span>当前：{{ fixedScenarioLabel }}。fixtures 仅切换内置场景，不检索任意商品。</span>
-          </div>
-          <form v-else class="wb__search" @submit.prevent="submitSearch">
+          <CpButton v-if="scenario !== 'real'" type="button" variant="ghost" size="sm" title="回到默认演示卖点，不清除本机草稿" @click="restoreDemoView">
+            <span aria-hidden="true">↶</span> 恢复演示资料
+          </CpButton>
+        </div>
+      </header>
+      <div class="wb__meta">
+        <span>{{ productName }}</span><span>德国市场</span><span>{{ hypotheses.length }} 条卖点假设</span>
+        <span v-if="envelope && !pending && !error" class="wb__meta-state">✓ {{ scenario === 'real' ? '证据快照已载入' : '模拟证据已载入' }}</span>
+      </div>
+      <div v-if="!isFixturesMode" class="wb__source-controls">
+          <form class="wb__search" @submit.prevent="submitSearch">
             <label class="wb__field">
               <span class="wb__label">产品</span>
               <input v-model="productInput" type="text" class="wb__input" placeholder="输入检索产品" />
@@ -725,8 +775,13 @@ useHead({ title: "卖点验证工作台 · CrossPilot 2.0" })
             <span class="wb__market">德国市场</span>
             <CpButton type="submit" size="sm">检索证据</CpButton>
           </form>
-        </div>
-      </header>
+      </div>
+      <section v-if="sourceLead && showSourceLead" class="wb__source-lead" data-testid="workspace-source" aria-label="从知乎带入的观点">
+        <div><strong>从知乎带入 · 待复核</strong> <span>只用于提出假设，不参与消费者偏好判定。</span></div>
+        <p>{{ sourceLead.title }} · <bdi>{{ sourceLead.url }}</bdi></p>
+        <p v-if="sourceLead.excerpt">{{ sourceLead.excerpt }}</p>
+        <button type="button" @click="sourceLead = null">移除本次带入</button>
+      </section>
       <p v-if="storageError" class="wb__round-feedback" role="alert">{{ storageError }}</p>
 
       <div v-if="pending" class="statebox">正在加载证据…</div>
@@ -736,16 +791,6 @@ useHead({ title: "卖点验证工作台 · CrossPilot 2.0" })
       </div>
 
       <template v-else-if="envelope">
-        <StanceBanner
-          :stance="envelope.stance"
-          :decision="envelope.decision"
-          :claim-decisions="bannerClaimDecisions"
-          :hypotheses="hypotheses"
-          :active-claim-id="activeHypothesisId"
-          :scenario="scenario"
-          :query="envelope.query || searchQuery"
-        />
-
         <CpNotice
           v-if="envelope.l1Notice"
           tone="warning"
@@ -784,12 +829,22 @@ useHead({ title: "卖点验证工作台 · CrossPilot 2.0" })
             class="wb__panel wb__hypotheses"
             :class="{ 'is-mobile-active': mobilePanel === 'hypotheses', 'is-tour-active': tourStep === 0 }"
             :role="isMobile ? 'tabpanel' : 'region'"
-            :aria-labelledby="isMobile ? 'wb-tab-hypotheses' : undefined"
+            :aria-labelledby="isMobile ? 'wb-tab-hypotheses' : 'wb-hypotheses-title'"
           >
             <header class="wb__panel-head">
-              <h2>产品与假设</h2>
-              <span>{{ hypothesisViews.length }} 条假设</span>
+              <h2 id="wb-hypotheses-title">产品与假设</h2>
+              <span>研究范围</span>
             </header>
+            <div class="wb__product">
+              <span class="wb__product-mark" aria-hidden="true">{{ productName.slice(0, 1) }}</span>
+              <div><strong>{{ productName }}</strong><span>详情页首屏卖点验证</span></div>
+            </div>
+            <details class="wb__product-details">
+              <summary>产品资料</summary>
+              <p v-if="isFixturesMode">固定演示场景：旅行收纳包 · 德国市场。当前：{{ fixedScenarioLabel }}。fixtures 仅切换内置场景，不检索任意商品。</p>
+              <p v-else>目标市场：德国市场。使用页头的产品输入框检索证据，不改变目标市场。</p>
+            </details>
+            <div class="wb__hypothesis-list-head"><strong>待验证卖点</strong><span class="num">{{ hypothesisViews.length }} 条</span></div>
             <div class="wb__hypothesis-list">
               <article
                 v-for="view in hypothesisViews"
@@ -808,11 +863,17 @@ useHead({ title: "卖点验证工作台 · CrossPilot 2.0" })
                 >
                   <span class="wb__hypothesis-top">
                     <span class="wb__hypothesis-number num">{{ String(view.index + 1).padStart(2, "0") }}</span>
-                    <span class="wb__hypothesis-title">{{ view.hypothesis.title || "未命名假设" }}</span>
+                    <span class="wb__hypothesis-kicker">卖点假设</span>
                     <span class="wb__hypothesis-arrow" aria-hidden="true">→</span>
                   </span>
+                  <span class="wb__hypothesis-title">{{ view.hypothesis.title || "未命名假设" }}</span>
                 </button>
-                <div class="wb__hypothesis-edit">
+                <CpStatusPill :tone="STATUS_META[view.status].tone">
+                  {{ STATUS_META[view.status].label }}
+                </CpStatusPill>
+                <details class="wb__edit-disclosure" :key="view.hypothesis.id + ':' + scenario">
+                  <summary>编辑假设</summary>
+                  <div class="wb__hypothesis-edit">
                   <label>
                     <span>假设标题</span>
                     <input v-model="view.hypothesis.title" type="text" :aria-label="`假设 ${view.index + 1} 标题`" />
@@ -824,13 +885,11 @@ useHead({ title: "卖点验证工作台 · CrossPilot 2.0" })
                   <p v-if="view.hypothesis.custom" class="wb__hypothesis-id">
                     导入归属 ID：<code>{{ view.hypothesis.id }}</code>
                   </p>
-                </div>
-                <CpStatusPill :tone="STATUS_META[view.status].tone">
-                  {{ STATUS_META[view.status].label }}
-                </CpStatusPill>
-                <span class="wb__hypothesis-counts num">
+                  </div>
+                  <span class="wb__hypothesis-counts num">
                   {{ view.supportCount }} 支持 · {{ view.opposeCount }} 反对 · {{ view.missingCount }} 语境
-                </span>
+                  </span>
+                </details>
               </article>
             </div>
             <div class="wb__custom-hypothesis">
@@ -860,6 +919,7 @@ useHead({ title: "卖点验证工作台 · CrossPilot 2.0" })
               <p>验证的是卖点假设，<br />不是替市场下结论。</p>
             </div>
             <button type="button" class="wb__tour-replay" @click="startTour">播放使用引导</button>
+            <NuxtLink class="wb__related-link" to="/research">查找中文经验与监管资料 →</NuxtLink>
           </aside>
 
           <section
@@ -925,19 +985,21 @@ useHead({ title: "卖点验证工作台 · CrossPilot 2.0" })
             class="wb__panel wb__actions"
             :class="{ 'is-mobile-active': mobilePanel === 'actions', 'is-tour-active': tourStep === 2 }"
             :role="isMobile ? 'tabpanel' : 'region'"
-            :aria-labelledby="isMobile ? 'wb-tab-actions' : undefined"
+            :aria-labelledby="isMobile ? 'wb-tab-actions' : 'wb-actions-title'"
           >
             <header class="wb__panel-head">
-              <h2>下一步验证建议</h2>
+              <h2 id="wb-actions-title">下一步验证建议</h2>
               <span class="wb__draft-badge">草案</span>
             </header>
             <div class="wb__action-body">
               <section class="wb__plan-intro">
+                <p class="wb__plan-kicker">验证计划草案</p>
                 <h3>{{ actionCopy.title }}</h3>
                 <p>{{ actionCopy.description }}</p>
                 <div class="wb__plan-gap">
                   <span>这次要验证</span>
-                  <p>{{ activeGroup?.hypothesis.probe ?? "选择一条卖点假设后生成验证方向。" }}</p>
+                  <p v-if="activeGroup"><strong>{{ activeGroup.hypothesis.title }}</strong><br />{{ activeGroup.hypothesis.probe }}</p>
+                  <p v-else>选择一条卖点假设后生成验证方向。</p>
                 </div>
               </section>
 
@@ -1124,6 +1186,20 @@ useHead({ title: "卖点验证工作台 · CrossPilot 2.0" })
           </aside>
         </div>
 
+        <details class="wb__provenance">
+          <summary>判定依据与数据来源</summary>
+          <p>来源 {{ envelope.dataSource }} · <span class="mode-badge" :class="envelope.data_mode === 'live' ? 'mode-badge--live' : 'mode-badge--snapshot'">{{ envelope.data_mode === 'live' ? '实时 live' : '快照 snapshot' }}</span><template v-if="generatedShort"> · 生成 {{ generatedShort }}</template></p>
+          <StanceBanner
+            :stance="envelope.stance"
+            :decision="envelope.decision"
+            :claim-decisions="bannerClaimDecisions"
+            :hypotheses="hypotheses"
+            :active-claim-id="activeHypothesisId"
+            :scenario="scenario"
+            :query="envelope.query || searchQuery"
+          />
+        </details>
+
         <WorkbenchTour v-if="tourStep !== null" :step="tourStep" @next="advanceTour" @skip="finishTour" />
 
         <div v-if="envelope.l2Cards.length || envelope.l2Notice" class="appendix wb__appendix">
@@ -1150,6 +1226,21 @@ useHead({ title: "卖点验证工作台 · CrossPilot 2.0" })
           <span class="num">market={{ envelope.market }} · scenario={{ envelope.scenario }} · data_mode={{ envelope.data_mode }}</span>
         </footer>
       </template>
+      </template>
     </div>
   </AppShell>
 </template>
+
+<style scoped>
+.wb__new-project,.wb__source-lead{border:1px solid var(--line);border-radius:var(--radius-lg);background:var(--panel);padding:18px 20px;margin-bottom:16px}
+.wb__new-project h2{font-size:var(--text-card);margin:0}
+.wb__new-project p,.wb__source-lead p{color:var(--ink-soft);margin:4px 0 12px;overflow-wrap:anywhere}
+.wb__new-project label{display:grid;gap:4px;width:min(100%,420px);margin-bottom:12px;color:var(--ink-soft)}
+.wb__new-project input{width:100%}
+.wb__new-actions{display:flex;flex-wrap:wrap;gap:9px}
+.wb__source-lead{border-left:3px solid var(--accent);font-size:var(--text-body-sm)}
+.wb__source-lead span{color:var(--ink-soft)}
+.wb__source-lead button{font:inherit;color:var(--accent-deep);padding:2px 0;border:0;background:none;text-decoration:underline;cursor:pointer}
+.wb__related-link{padding:0 16px 18px;color:var(--accent-deep);font-size:var(--text-caption);text-decoration:none}
+.wb__related-link:hover{text-decoration:underline}
+</style>

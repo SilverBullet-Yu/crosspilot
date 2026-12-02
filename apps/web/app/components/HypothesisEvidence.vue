@@ -73,6 +73,8 @@ const demoSupportCount = computed(() => support.value.demo.filter((item) => item
 const realOpposeCount = computed(() => oppose.value.real.filter((item) => item.card.level === "L1").length)
 const demoOpposeCount = computed(() => oppose.value.demo.filter((item) => item.card.level === "L1").length)
 
+const demoSplit = computed(() => demoSupportCount.value > 0 && demoOpposeCount.value > 0)
+
 const summary = computed(() => props.group.statusNote)
 
 const focusedAnchor = ref("")
@@ -108,6 +110,7 @@ onBeforeUnmount(() => {
   <section class="hypo" :class="`hypo--${props.group.status}`" :id="`hypo-${props.group.hypothesis.id}`">
     <header class="hypo__head">
       <div class="hypo__heading">
+        <p class="hypo__kicker">当前验证的假设</p>
         <h3 class="hypo__title">{{ props.group.hypothesis.title }}</h3>
       </div>
       <CpStatusPill :tone="STATUS_META[props.group.status].tone">
@@ -115,9 +118,11 @@ onBeforeUnmount(() => {
       </CpStatusPill>
     </header>
 
+    <p v-if="demoSplit" class="hypo__demo-split">模拟样本存在分歧</p>
     <p class="hypo__summary">{{ summary }}</p>
     <p class="hypo__probe">核实问题：{{ props.group.hypothesis.probe }}</p>
     <div v-if="citationItems.length" class="hypo__citations" aria-label="证据定位">
+      <span>依据来自</span>
       <button
         v-for="item in citationItems"
         :key="item.anchor"

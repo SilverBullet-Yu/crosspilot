@@ -14,6 +14,8 @@ import {
 } from "../utils/validation-round"
 import type { ValidationRound } from "../utils/validation-round"
 
+definePageMeta({ alias: ["/projects"] })
+
 type ReadinessLevel = "blocked" | "exploratory" | "decision_ready" | "trial_complete"
 type ReadinessCheckStatus = "pass" | "pending" | "fail"
 
@@ -66,6 +68,8 @@ const STORAGE_KEY = "crosspilot.operator-trial.v1"
 const record = ref(emptyOperatorTrial())
 const feedback = ref("")
 const rounds = ref<ValidationRound[]>([])
+const projectSearch = ref("")
+const selectedProjectKey = ref<string | null>(null)
 const roundFeedback = ref("")
 const readiness = ref<CaseReadiness | null>(null)
 const readinessLoading = ref(false)
@@ -77,6 +81,69 @@ const missingFields = computed(() => missingOperatorTrialFields(record.value))
 const isConfirmed = computed(
   () => record.value.confirmation === "confirmed" && canConfirmOperatorTrial(record.value),
 )
+
+const EXAMPLE_PRODUCT = "旅行收纳包"
+const EXAMPLE_MARKET = "德国市场"
+const roundDateFormat = new Intl.DateTimeFormat("zh-CN", {
+  timeZone: "Asia/Shanghai",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+})
+
+function marketLabel(market: string): string {
+  if (market.toLowerCase() === "de") return "德国市场"
+  return market.toUpperCase() || "未记录"
+}
+
+function scenarioLabel(scenario: string): string {
+  switch (scenario) {
+    case "real": return "真实快照场景"
+    case "conflict": return "样本分歧演示"
+    case "limited": return "有限支持演示"
+    default: return scenario || "未记录场景"
+  }
+}
+
+function formatRoundDate(value: string): string {
+  const date = new Date(value)
+  return Number.isFinite(date.getTime()) ? roundDateFormat.format(date) : "未记录"
+}
+
+const projects = computed(() => {
+  const groups = new Map<string, { key: string; latest: ValidationRound; rounds: ValidationRound[] }>()
+  for (const round of rounds.value) {
+    const key = JSON.stringify([round.query, round.scenario, round.market.toLowerCase()])
+    const group = groups.get(key)
+    if (group) group.rounds.push(round)
+    else groups.set(key, { key, latest: round, rounds: [round] })
+  }
+  return [...groups.values()]
+})
+const searchTerm = computed(() => projectSearch.value.trim().toLowerCase())
+const matchingProjects = computed(() => projects.value.filter(({ latest, rounds: projectRounds }) => [
+  latest.query,
+  scenarioLabel(latest.scenario),
+  latest.scenario,
+  marketLabel(latest.market),
+  latest.market,
+  ...projectRounds.map((round) => round.hypothesisTitle),
+].some((value) => value.toLowerCase().includes(searchTerm.value))))
+const showExample = computed(() => [EXAMPLE_PRODUCT, EXAMPLE_MARKET, "示例", "de"]
+  .some((value) => value.includes(searchTerm.value)))
+const selectedProject = computed(() => projects.value.find(({ key }) => key === selectedProjectKey.value))
+const visibleRounds = computed(() => selectedProject.value?.rounds ?? rounds.value)
+
+async function viewProjectRounds(key: string) {
+  selectedProjectKey.value = key
+  await nextTick()
+  const heading = document.getElementById("rounds-title")
+  heading?.focus({ preventScroll: true })
+  heading?.scrollIntoView({ block: "start" })
+}
 
 onMounted(async () => {
   try {
@@ -273,15 +340,83 @@ function clearRecord() {
 
 <template>
   <AppShell crumb="历史验证项目">
-    <div class="history">
-      <section class="history__panel">
-        <h1 class="history__title">服务端历史项目尚未启用</h1>
-        <p class="history__body">
-          演示构建不做服务端持久化。下方保留本机验证轮次与运营试用总结，不虚构服务端历史项目。
+    <div class="projects-page">
+      <CpPageHeader class="projects-heading" title="历史验证项目" description="保留每一次假设，回看每一步判断。">
+        <template #actions>
+          <CpButton to="/workspace?mode=new"><span aria-hidden="true">＋</span> 新建验证项目</CpButton>
+        </template>
+      </CpPageHeader>
+      <CpNotice class="projects-note" role="note">
+        <svg class="projects-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M8 3h8M9 3v6l-5 9a2 2 0 0 0 2 3h12a2 2 0 0 0 2-3l-5-9V3M8 15h8" />
+        </svg>
+        项目按当前浏览器保存的验证轮次汇总，不读取线上项目历史。「预置示例」不属于本机记录。
+      </CpNotice>
+      <section class="projects-panel" aria-labelledby="projects-title">
+        <div class="projects-toolbar">
+          <h2 id="projects-title">我的项目 <span class="projects-count num" aria-live="polite" :aria-label="`匹配的本机项目：${matchingProjects.length}`">{{ matchingProjects.length }}</span></h2>
+          <label class="projects-search">
+            <svg class="projects-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="10.5" cy="10.5" r="6.5" />
+              <path d="m16 16 4.5 4.5" />
+            </svg>
+            <input v-model="projectSearch" type="search" aria-label="搜索项目或目标市场" placeholder="搜索项目或目标市场" autocomplete="off" data-testid="projects-search-input" />
+          </label>
+        </div>
+        <div class="projects-scroll" tabindex="0" role="region" aria-label="项目列表，可横向滚动">
+          <table class="projects-table" data-testid="projects-list">
+            <thead>
+              <tr>
+                <th scope="col">项目名称 / 商品</th>
+                <th scope="col">目标市场</th>
+                <th scope="col">最近轮次（北京时间）</th>
+                <th scope="col">记录来源</th>
+                <th scope="col">操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="project in matchingProjects" :key="project.key">
+                <th scope="row">
+                  <div class="projects-identity">
+                    <span class="projects-folder" aria-hidden="true">▱</span>
+                    <div>
+                      <strong>{{ project.latest.query || "未记录商品" }} · 卖点验证</strong>
+                      <span>{{ scenarioLabel(project.latest.scenario) }} · {{ project.rounds.length }} 轮验证</span>
+                    </div>
+                  </div>
+                </th>
+                <td>{{ marketLabel(project.latest.market) }}</td>
+                <td class="num">{{ formatRoundDate(project.latest.createdAt) }}</td>
+                <td><span class="projects-source">本机记录</span></td>
+                <td><button type="button" class="projects-link" @click="viewProjectRounds(project.key)">查看轮次 <span aria-hidden="true">↓</span></button></td>
+              </tr>
+            </tbody>
+            <tbody v-if="showExample" aria-label="预置示例">
+              <tr>
+                <th scope="row">
+                  <div class="projects-identity">
+                    <span class="projects-folder" aria-hidden="true">▱</span>
+                    <div><strong>{{ EXAMPLE_PRODUCT }} · 卖点验证</strong><span>内置演示 · 3 条模拟假设</span></div>
+                  </div>
+                </th>
+                <td>{{ EXAMPLE_MARKET }}</td>
+                <td>—（示例记录）</td>
+                <td><span class="projects-source projects-source--example">预置示例</span></td>
+                <td><NuxtLink class="projects-link" to="/workspace?demo=1">查看项目 <span aria-hidden="true">↗</span></NuxtLink></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p v-if="!matchingProjects.length && !showExample" class="projects-empty" data-testid="projects-empty" role="status">
+          没有匹配的项目，请更换商品关键词或目标市场。
         </p>
-        <CpButton to="/workbench">去发起一次验证 →</CpButton>
+        <p class="projects-end">
+          {{ projects.length ? "选择「查看轮次」可回看对应卖点与验证记录。" : "本机暂无项目；发起验证并保存轮次后，记录会出现在这里。" }}
+        </p>
       </section>
+    </div>
 
+    <div class="history history--audit">
       <section class="trial trial--readiness" aria-labelledby="readiness-title">
         <header class="trial__header">
           <div>
@@ -347,15 +482,19 @@ function clearRecord() {
         <header class="trial__header">
           <div>
             <p class="trial__eyebrow">本地轮次 · 不覆盖旧记录</p>
-            <h2 id="rounds-title">验证轮次</h2>
+            <h2 id="rounds-title" tabindex="-1">验证轮次</h2>
           </div>
-          <span class="trial__badge">{{ rounds.length }} 轮</span>
+          <span class="trial__badge">{{ visibleRounds.length }} 轮</span>
         </header>
         <p class="trial__hint">
           从工作台按假设追加的观察、决定与下一步。轮次可回看和导出；填入下方总结后仍需人工确认，未确认轮次不代表真人试用完成。
         </p>
-        <div v-if="rounds.length" class="trial__round-list">
-          <article v-for="round in rounds" :key="round.id" class="trial__round">
+        <div v-if="selectedProject" class="projects-round-filter" role="group" aria-label="当前项目筛选">
+          <span>{{ selectedProject.latest.query || "未记录商品" }} · {{ scenarioLabel(selectedProject.latest.scenario) }} · {{ marketLabel(selectedProject.latest.market) }}</span>
+          <CpButton variant="ghost" size="sm" @click="selectedProjectKey = null">显示全部轮次</CpButton>
+        </div>
+        <div v-if="visibleRounds.length" class="trial__round-list">
+          <article v-for="round in visibleRounds" :key="round.id" class="trial__round">
             <header>
               <span class="num">{{ round.createdAt.replace("T", " ").slice(0, 16) }} · {{ round.scenario }}</span>
               <CpStatusPill :tone="round.confirmation === 'confirmed' ? 'ok' : 'warn'">
@@ -462,3 +601,152 @@ function clearRecord() {
     </div>
   </AppShell>
 </template>
+
+<style scoped>
+.projects-page {
+  max-width: calc(var(--frame-width) + 2 * var(--frame-gutter));
+  margin-inline: auto;
+  padding: 45px var(--frame-gutter) 0;
+}
+.projects-heading { align-items: center; margin-bottom: 28px; }
+.projects-heading :deep(.cp-page-header__title) { line-height: 44px; letter-spacing: -.035em; font-weight: var(--weight-heavy); }
+.projects-heading :deep(.cp-page-header__description) { margin-top: var(--space-1); line-height: 21px; }
+.projects-heading :deep(.btn) { min-height: 43px; }
+.projects-note {
+  margin-bottom: 22px;
+  border-color: transparent;
+  background: var(--accent-tint);
+  color: var(--accent-deep);
+  font-size: var(--text-body-sm);
+  line-height: 20px;
+}
+.projects-icon {
+  width: 17px;
+  height: 17px;
+  flex: none;
+  vertical-align: -.2em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.projects-note .projects-icon { margin-right: var(--space-1); }
+.projects-panel {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+.projects-toolbar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: 16px 22px; }
+.projects-toolbar h2 { margin: 0; font-size: var(--text-body); }
+.projects-count, .projects-source {
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--accent-tint);
+  color: var(--accent-deep);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-medium);
+}
+.projects-count { margin-left: var(--space-1); }
+.projects-source--example { background: var(--c-demo-tint); color: var(--c-demo); }
+.projects-search {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: min(100%, 212px);
+  min-height: 42px;
+  padding-inline: 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  color: var(--ink-soft);
+}
+.projects-search:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.projects-search input {
+  align-self: stretch;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-body-sm);
+}
+.projects-search input:focus { outline: none; }
+.projects-scroll { min-width: 0; max-width: 100%; overflow-x: auto; }
+.projects-scroll:focus-visible { outline-offset: -2px; }
+.projects-table {
+  width: 100%;
+  min-width: 740px;
+  border-collapse: collapse;
+  table-layout: fixed;
+  text-align: left;
+  color: var(--ink-soft);
+  font-size: var(--text-body-sm);
+}
+.projects-table thead th {
+  padding: 14px 10px;
+  border-block: 1px solid var(--line);
+  background: var(--panel-soft);
+  font-weight: var(--weight-medium);
+}
+.projects-table :is(tbody th, td) { padding: 20px 10px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.projects-table :is(th, td):first-child { padding-left: 22px; }
+.projects-table :is(th, td):last-child { padding-right: 16px; }
+.projects-table thead th:nth-child(1) { width: 43%; }
+.projects-table thead th:nth-child(2) { width: 18%; }
+.projects-table thead th:nth-child(3) { width: 16%; }
+.projects-table thead th:nth-child(4) { width: 11%; }
+.projects-table thead th:nth-child(5) { width: 12%; }
+.projects-identity { display: flex; align-items: center; gap: var(--space-3); font-weight: 400; }
+.projects-identity > div { min-width: 0; }
+.projects-identity strong { display: block; margin-bottom: 2px; color: var(--ink); font-size: var(--text-body); }
+.projects-folder {
+  display: grid;
+  width: 41px;
+  height: 43px;
+  flex: none;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--accent-tint);
+  color: var(--accent-deep);
+  font-size: var(--text-card);
+}
+.projects-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 42px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-deep);
+  font: inherit;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+}
+.projects-link:hover { text-decoration: underline; }
+.projects-end, .projects-empty { margin: 0; color: var(--ink-soft); }
+.projects-end { padding: 15px 22px; font-size: var(--text-caption); }
+.projects-empty { padding: 24px; border-bottom: 1px solid var(--line); text-align: center; font-size: var(--text-body-sm); }
+.history--audit { padding-top: 0; overflow-wrap: anywhere; }
+#rounds-title { scroll-margin-top: calc(var(--topbar-h) + var(--space-4)); }
+.projects-round-filter { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); color: var(--ink-soft); font-size: var(--text-body-sm); }
+
+@media (min-width: 541px) and (max-width: 760px) {
+  .projects-heading { align-items: center; flex-direction: row; }
+}
+@media (max-width: 540px) {
+  .projects-page { padding-top: 25px; }
+  .projects-heading, .projects-toolbar { align-items: flex-start; }
+  .projects-heading { gap: var(--space-3); margin-bottom: var(--space-5); }
+  .projects-heading :deep(.cp-page-header__title) { font-size: 26px; line-height: 1.3; }
+  .projects-note { padding: 10px; }
+  .projects-toolbar { flex-direction: column; padding: var(--space-4); }
+}
+</style>
