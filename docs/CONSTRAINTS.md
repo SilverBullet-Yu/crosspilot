@@ -6,7 +6,7 @@
 
 | # | 约束 | 触发场景 | 违反后果 | 代码落点 |
 |---|---|---|---|---|
-| 1 | 知乎内容归 L2，不得单独支撑「消费者偏好」结论 | 向对照矩阵写入 stance | 二手转述与一手反馈同权，范畴错误 | `apps/api/src/crosspilot_api/domain/evidence.py`、`apps/api/src/crosspilot_api/services/datasets.py:assert_demand_side` |
+| 1 | 知乎内容归 L2，不得参与「消费者偏好」判定 | 向对照矩阵写入 stance | 二手转述与一手反馈同权，范畴错误 | `apps/api/src/crosspilot_api/domain/evidence.py`、`apps/api/src/crosspilot_api/services/datasets.py:assert_demand_side` |
 | 2 | MARC 商业化路径启动即下线 | ¥99—199 定价成立时 | 违反 Amazon 学术限定条款 | `apps/api/src/crosspilot_api/services/datasets.py` |
 | 3 | OPUS 只取 ParaCrawl，排除 OpenSubtitles | 拉取语料时 | 底层字幕条款不明，商用受限 | `apps/api/src/crosspilot_api/services/datasets.py` |
 | 4 | Comtrade 必须注册免费账号 | 任何贸易数据调用 | 截断与完整返回外观一致，500 行可掩盖 4 万行 | `apps/api/src/crosspilot_api/services/datasets.py` 的 REGISTRY 与 `assert_usable` 凭据闸门；调用适配器尚未实现 |
@@ -32,6 +32,8 @@
 | L1 | 目标市场一手消费者反馈 | Amazon Reviews 2023（**美国市场试点**，不构成德国 L1）、品牌授权导出 | 可以，但须通过样本门禁；非随机样本不得外推总体 |
 | L2 | 中文从业者经验、二手转述 | 知乎 | **不可以**，只能生成待验证问题 |
 | L3 | 宏观统计与市场语境 | Eurostat、Comext、Safety Gate | **不可以**，仅作背景 |
+
+**判定门禁**：只有满足目标市场、授权、复核与样本门禁的 L1 可用于真实样本内消费者偏好判定。Mock 只用于演示算法与界面，L2 只用于生成待验证问题，L3 只提供语境与风险；三者均不得进入真实消费者偏好判定。
 
 ## 三、证据卡必现六字段
 

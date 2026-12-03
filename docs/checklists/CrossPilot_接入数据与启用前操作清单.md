@@ -2,7 +2,7 @@
 
 适用场景：① 接入一批新爬取/新获取的外部数据；② 从演示态切换到投入使用（live / 提交评审）前做最终核对。
 
-> 最后核对：2026-12-01（GitHub public 仓库 `SilverBullet-Yu/crosspilot`；数据/代码提交 `57c8b0c` 与修复提交 `52f042a` 均已推送，该提交 CI `api` / `web` 均 success）
+> 最后核对：2026-12-03（六页改版不改变授权、数据导入或真实案例门禁；版本与验证基线见 `docs/status/STATUS.md`）
 
 > 本清单位于仓库内 `docs/checklists/`；文中 `apps/`、`docs/`、`data/`、`scripts/` 等路径均相对仓库根目录。
 
@@ -54,7 +54,7 @@
 ### 路径 B2：授权德国 L1 本地导入 → `data/snapshots/l1/`
 
 - [ ] 授权范围明确覆盖内部产品验证；`authorization_scope` 至少包含 `internal_product_validation`，模型处理/赛事演示/公开展示分别声明；若计划公开展示评论，还需覆盖该用途，并留存可审计的 `authorization_ref`
-- [ ] 优先从工作台导出 `crosspilot-l1-import-template.json` 获取 query 与自定义 `claim_terms`；模板不含评论/授权凭据，补齐 `source_id`、`authorization`、`authorization_ref`、`cards` 前可导入；`authorization_evidence_sha256`、`authorization_reviewed_by`、`authorization_reviewed_at` 必须在 readiness 前补齐
+- [ ] 优先从工作台导出 `crosspilot-l1-import-template.json` 获取 query 与自定义 `claim_terms`；模板不含评论/授权凭据，补齐 `source_id`、`authorization`、`authorization_ref`、`cards` 前不可导入；`authorization_evidence_sha256`、`authorization_reviewed_by`、`authorization_reviewed_at` 必须在 readiness 前补齐
 - [ ] 授权证据哈希、复核人与复核日期要么全缺（旧快照可读但 readiness 阻塞），要么齐全；readiness 只确认本地声明已复核，不代表独立验证授权真实性
 - [ ] CSV/JSON 每条评论含原始 `review_id`、`excerpt`、`source_url`、`published_on`、`language`；已归属相关评论含 `claim_id`，相关但未归属评论标记 `claim_id=unassigned`，不相关评论设 `relevance=irrelevant` 且不填 `claim_id`
 - [ ] 自定义卖点使用 JSON 顶层 `claim_terms` 声明 1–20 个本地语言术语；同一 `claim_id` 范围一致，术语进入快照哈希、API `aspect_terms` 与复核回导 JSON
@@ -125,7 +125,7 @@
 - [ ] 证据不足渲染为独立空状态卡片；证据冲突左右并排原文（缺一即功能未完成）
 - [ ] `bash scripts/check.sh` 八道全绿；fresh clone 的 CI 使用 `validate_sources.py --public` 与 `validate_quality.py --public`，明确跳过 MARC 主表和未分发 raw，不把预期缺项当绿灯
 - [ ] `bash scripts/check_web.sh` 118 断言全绿；`apps/web` 下 `npm test` 48 项、`npm run test:e2e -- --workers=1` 10 项通过；录屏/提交前必跑
-- [ ] 演示 Runbook（`docs/demo/演示说明.md`）三场景可达，截图与当前版本一致
+- [ ] 演示 Runbook（`docs/demo/演示说明.md`）所列六页和三场景可达，截图与当前版本一致；确认知乎页、资料页、分栏预览与新建准备页不被误认成实时检索、官方对接或真实项目写入
 - [ ] GitHub public 仓库 `SilverBullet-Yu/crosspilot` 的 `main` 与本地一致，最近一次 push 的 CI 为 success
 - [ ] `docs/status/STATUS.md` 更新为当前状态（唯一事实来源，交班最后一件事）
 - [ ] `docs/devlog/` 每日记录齐全（赛事创作真实性佐证）
