@@ -39,6 +39,20 @@ CrossPilot 帮准备进入德国市场的中国消费品牌，在商品详情页
 | `limited` | 模拟 L1/L2，展示分组、区间与验证计划；单卖点样本不足时不冒充支持结论 |
 | `conflict` | 模拟 L1/L2，展示正反原文、未归属证据与原型测试方向 |
 
+## 界面截图
+
+**产品概览** — 首页展示卖点假设、证据对照和下一步验证的模拟预览。
+
+![CrossPilot 产品概览与模拟交互预览](docs/screenshots/product-overview.png)
+
+**知乎观点入口** — 从本地历史摘录中找待验证的观点，非实时检索。
+
+![知乎观点入口与本地历史摘录](docs/screenshots/zhihu-entry.png)
+
+**卖点验证工作台** — 用样本分歧演示展示三栏流程：选择假设、对照正反证据、查看验证建议。图中评论为模拟数据。
+
+![卖点验证工作台的样本分歧演示](docs/screenshots/validation-workbench.png)
+
 ## 快速使用指南
 
 要求：Python 3.12+、Node.js `^22.22.3 || ^24.15.0 || >=26.0.0`、Git Bash（Windows）。
