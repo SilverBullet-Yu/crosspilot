@@ -140,7 +140,7 @@
 | 数据与脚本 | provenance 改为追加式，raw/CSV/manifest 原子写入；Amazon 下载尺寸校验；MARC/GERestaurant/USAGE 留痕不再覆盖；OpenAlex 不完整重建拒发；manifest 行数核对扩展到 10 张主表；知乎 raw 字段白名单与覆盖保护；采样框精确配额与稳定 ID；fixture `--check` 漂移检测 | 9 来源结构/时间覆盖/质量校验通过；三份 fixtures 与 API 一致；`pip check` 无冲突 |
 | CI 与工程 | CI 最小权限、job 超时、Ruff/mypy 覆盖扩展；前端 typecheck/build/SSR 与 fixture 漂移纳入 CI；bootstrap 使用 `npm ci` 并预检 Node；SSR 检查使用临时端口、子进程存活与 CrossPilot 标记，避免误命中其他服务 | 双自检通过；未推送远端 |
 
-**文档同步**：当前计数更新为 400 测试、27 个 mypy 源文件、100 项前端断言；历史轮次保留当时口径。`docs/requirements/deliverables/` 的 DOCX 为 2026-11-26 历史快照，当前验收以 Markdown 源文件与本页为准。
+**文档同步**：当前计数更新为 400 测试、27 个 mypy 源文件、100 项前端断言；历史轮次保留当时口径。2026-11-26 的 DOCX 交付快照已移除，当前验收以 Markdown 源文件与本页为准。
 
 **待负责人决策（未自行改动）**：
 

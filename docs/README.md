@@ -6,7 +6,7 @@
 
 1. 先读[交接状态页](status/STATUS.md)（当前状态）；安装与页面入口见[项目首页](../README.md)。
 2. 启用或接入数据前读 `checklists/CrossPilot_接入数据与启用前操作清单.md`。
-3. 需要理解产品方案与需求时读 `requirements/prd/` 与 `requirements/data/`；`requirements/deliverables/` 下的 DOCX 是 2026-11-26 历史交付快照，当前验收以 Markdown 源文件与 `status/STATUS.md` 为准。
+3. 需要理解产品方案与需求时读 `requirements/prd/` 与 `requirements/data/`；当前验收以 Markdown 源文件与 `status/STATUS.md` 为准。
 4. 需要复核证据与报告时读 `research/`、`reports/`。按日期记录的调研、审计、开发与验证历史保留当时口径，不用它们判断当前前端或 CI 状态。
 
 ## 开发文档
