@@ -20,6 +20,25 @@ dist/
 test-results/
 playwright-report/
 
+# 临时与备份产物（编辑器/工具落盘，误提交会污染历史）
+*.tmp
+*.temp
+*.bak
+*.orig
+*.rej
+*~
+*.swp
+*.log
+
+# 本地预览页面（一次性生成，不入库）
+/*-preview.html
+/*.preview.html
+
+# 编辑器与本地工具状态
+.idea/
+.vscode/
+.workbuddy/
+
 # 数据：快照入库，原始大文件不入库
 # data/test/ 为可追踪的脱敏离线回归样本与验收清单，不加入忽略规则。
 data/snapshots/*.parquet
